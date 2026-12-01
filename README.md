@@ -10,6 +10,7 @@
 <p align="center">
   <a href="https://github.com/drscaon/filaire/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/drscaon/filaire/actions/workflows/ci.yml/badge.svg"></a>
   <a href="https://pypi.org/project/filaire/"><img alt="PyPI" src="https://img.shields.io/pypi/v/filaire"></a>
+  <a href="https://colab.research.google.com/github/drscaon/primvaria/blob/main/notebooks/try_filaire.ipynb"><img alt="Open in Colab" src="https://colab.research.google.com/assets/colab-badge.svg"></a>
   <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-3776AB">
   <img alt="License: MIT" src="https://img.shields.io/badge/license-MIT-green">
   <a href="https://primvaria.com"><img alt="Part of Primvaria" src="https://img.shields.io/badge/suite-Primvaria-0f6e74"></a>
