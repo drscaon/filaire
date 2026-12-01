@@ -20,8 +20,9 @@ import argparse
 import json
 import re
 import sys
+from pathlib import Path
 
-from primvaria_contract import usdz
+from primvaria_contract import simready, usdz
 
 from . import __version__
 from .catalog import CATEGORIES, JACKETS, PRESETS
@@ -39,6 +40,11 @@ VARIATION_HELP = {
     "density": "linear density drawn in the preset's range (off: middle)",
     "clearance": "receptacle openings drawn in their published tolerance (off: nominal)",
 }
+
+
+# SimReady (PRV-66): every Filaire preset is an electrical cable (Wikidata, checked by hand);
+# sockets are fixtures of the scene, not props, and are left out.
+SIMREADY = {"cable": ("electrical cable", "Q188447", (1.0, 0.0, 0.0))}
 
 
 def _aspects(names):
@@ -117,6 +123,7 @@ def _cmd_ends(_args) -> int:
 
 
 def _cmd_generate(args) -> int:
+    simready.check_arguments(args)
     off = set(VARIATION_HELP) if args.nominal else set(args.no_vary)
     var = Variations(**{k: getattr(args, f"vary_{k}") and k not in off for k in VARIATION_HELP})
     ends = {k: v for k, v in (("a", args.end_a), ("b", args.end_b)) if v}
@@ -138,6 +145,11 @@ def _cmd_generate(args) -> int:
     if args.usdz:
         for package in usdz.package_pack(out):
             print(f"package {package}")
+    if args.simready:
+        files = simready.export_pack(
+            out, author=args.author, license=args.license, describe=simready.by_class(SIMREADY)
+        )
+        print(f"simready: {len(files)} assets in {Path(out) / 'simready'}")
     return 0
 
 
@@ -247,6 +259,7 @@ def build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="also write the pack's file as one .usdz package, with what it depends on and its engine layers",
     )
+    simready.add_arguments(g)
     for name, text in VARIATION_HELP.items():
         g.add_argument(
             f"--vary-{name}",
