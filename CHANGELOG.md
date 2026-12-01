@@ -6,6 +6,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.8.0b1] - 2026-12-01 (beta)
+
 ### Added
 
 - `generate --simready --author NAME --license ID`: each distinct asset of the pack also exported alone in NVIDIA's SimReady layout (profile Robotics-Prop 5.0.0, Isaac Sim's asset check), in `<out>/simready/`, with metadata, thumbnail and Wikidata category (primvaria-contract 0.6.0b1). Refused without author and licence.

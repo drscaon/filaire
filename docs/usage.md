@@ -19,6 +19,7 @@ Part of the [Filaire](../README.md) documentation.
 | `--no-physics` | | visual assets only: no rigid bodies, colliders, joints, physics scene or ground |
 | `--engines LIST` | `physx,omniphysics,newton` | engine layers written beside each file with physics, comma-separated, or `none`; Filaire writes the PhysX and Newton ones, see [Newton layer](openusd.md#newton-layer) |
 | `--usdz` / `primvaria_contract.usdz.package(file)` | off | also write the pack's files (cables, sockets) as one `.usdz` package: the file as root layer, the textures and files it references inside, its engine layers beside it in the package (`<name>.usdz[<name>_newton.usda]`); the pack's tables do not list packages |
+| `--simready --author NAME --license ID` | off | also export each distinct asset of the pack alone in NVIDIA's SimReady layout (profile Robotics-Prop 5.0.0, the asset check of Isaac Sim) in `<out>/simready/<asset>/`: the asset at the origin, its textures, metadata `<asset>.json` (author, licence, category and Wikidata code, mass, extents), a thumbnail; refused without author and licence, which the export does not invent (each cable; sockets are fixtures of the scene and are left out) |
 | `--no-vary ASPECTS` | | aspects that stay nominal, comma-separated, the others unchanged: `length`, `layout`, `ends`, `color`, `stiffness`, `density`, `clearance` (`--no-vary-length`… still work, and are deprecated) |
 | `--nominal` | | no aspect varies |
 
