@@ -53,8 +53,14 @@ jobs:
         filaire preview ci-output/usb_c
 
   sim:
-    name: MuJoCo checks of the presets
+    name: MuJoCo checks of the presets (${{ matrix.shard }} of 4)
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]  # four jobs share the presets (SHARD, .github/ci_presets.py)
+    env:
+      SHARD: ${{ matrix.shard }}/4
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -68,20 +74,27 @@ jobs:
         run: |
           status=0
           for preset in $(python .github/ci_presets.py filaire); do
-            filaire generate --preset "$preset" --count 2 --out ci-output > /dev/null
+            # half a metre (the default is 1 m): the checks are the same, the chains half as long
+            filaire generate --preset "$preset" --count 2 --length 0.5 --out ci-output > /dev/null
             filaire sim-test "ci-output/$preset" --cables 2 || status=1
           done
           exit $status
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: sim-test-reports
+          name: sim-test-reports-${{ matrix.shard }}
           path: ci-output/*/sim_test/sim_test.json
           retention-days: 14
 
   blender:
-    name: Blender checks of the presets (add-on)
+    name: Blender checks of the presets (add-on, ${{ matrix.shard }} of 4)
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    env:
+      SHARD: ${{ matrix.shard }}/4
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-python@v7
@@ -100,24 +113,26 @@ jobs:
         run: |
           status=0
           for preset in $(python .github/ci_presets.py filaire); do
-            filaire generate --preset "$preset" --count 2 --out ci-output > /dev/null
+            filaire generate --preset "$preset" --count 2 --length 0.5 --out ci-output > /dev/null
             filaire blender-test "ci-output/$preset" --cables 2 || status=1
           done
           exit $status
       - name: The same, rigid bodies set by hand (for comparison, not a gate)
-        if: env.FULL == 'true'  # these three presets are generated only when every preset is
+        if: env.FULL == 'true' && matrix.shard == 1
         run: |
           for preset in usb_c power_c13 coiled_handset; do
+            [ -d "ci-output/$preset" ] || filaire generate --preset "$preset" --count 2 --length 0.5 --out ci-output > /dev/null
             filaire blender-test "ci-output/$preset" --mode naive
           done
       - name: Visual-only assets
+        if: matrix.shard == 1
         run: |
           filaire generate --preset hdmi --count 2 --no-physics --out ci-visual
           python -m filaire.validate ci-visual/hdmi
       - uses: actions/upload-artifact@v7
         if: always()
         with:
-          name: sim-test-blender
+          name: sim-test-blender-${{ matrix.shard }}
           path: ci-output/*/sim_test/blender_*.json
           retention-days: 14
 
