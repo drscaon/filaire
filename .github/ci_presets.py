@@ -2,13 +2,13 @@
 
     python .github/ci_presets.py granulaire.presets [PRESET ...]
 
-prints the preset names, space-separated. With SHARD=k/n (a job of a matrix of n), only every
-n-th of them from the k-th (1-based), so that n jobs share the presets. With FULL=true (the release checks and the
+prints the preset names, space-separated. With FULL=true (the release checks and the
 "Run workflow" button), every preset. Otherwise the first preset, the reference, one
 picked from the commit's hash (GITHUB_SHA), so that every commit runs the same ones when
 it is run again and the commits, one after the other, go through all the presets, and
 the presets named after the module, which a step needs whatever the sample (a deformable
-preset for the OmniPhysics layers, say).
+preset for the OmniPhysics layers, say). With SHARD=k/n (a job of a matrix of n), only
+every n-th of those from the k-th (1-based), so that n jobs share them.
 """
 
 import importlib
