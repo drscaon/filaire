@@ -6,6 +6,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- CI: the engine checks use 0.5 m cables and run as four parallel jobs each for MuJoCo and Blender, so a release's checks take about a quarter of the 28 minutes they took (FIL-14); the checks themselves are unchanged.
+
 ## [0.8.0b1] - 2026-12-01 (beta)
 
 ### Added
