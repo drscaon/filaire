@@ -27,7 +27,8 @@ last release), makes a beta stable after 7 quiet days, or publishes a developmen
 the rolling `nightly` GitHub release. It does nothing when main has no new commit and no
 beta is due. A release runs the full checks first, then opens a pull request
 "Release X.Y.Z" that GitHub merges once its checks pass; `tag-release.yml` tags it and
-`release.yml` publishes it.
+`release.yml` publishes it, then tells primvaria, which tests itself with the new version
+before requiring it.
 
 A versioned `pre-push` hook refuses direct pushes to `main`. Enable it once per
 clone with `git config core.hooksPath .githooks` (emergency override:
