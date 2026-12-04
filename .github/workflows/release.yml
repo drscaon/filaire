@@ -101,3 +101,22 @@ jobs:
           name: python-packages
           path: dist/
       - uses: pypa/gh-action-pypi-publish@release/v1
+
+  # Primvaria follows this release as soon as it is on PyPI: the event generator-released
+  # starts its follow.yml, which tests primvaria with it before raising its minimum version
+  # (docs/releases.md in the primvaria repository). Without RELEASE_TOKEN, primvaria's own
+  # night follows instead.
+  primvaria:
+    needs: pypi
+    runs-on: ubuntu-latest
+    steps:
+      - name: Tell primvaria
+        env:
+          GH_TOKEN: ${{ secrets.RELEASE_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "no RELEASE_TOKEN: primvaria will follow on its night"
+            exit 0
+          fi
+          gh api repos/drscaon/primvaria/dispatches -f event_type=generator-released \
+            -f "client_payload[package]=filaire" -f "client_payload[version]=${GITHUB_REF_NAME#v}"
