@@ -49,6 +49,11 @@ PLUG_CABLE = {
     "m12a": "m12_sensor",
     "idc10": "ribbon_idc",
     "dsub9": "can_bus",
+    "dsub15": "da15",
+    "dsub25": "db25",
+    "de15": "vga",
+    "m8a3": "m8_sensor",
+    "m8a4": "m8_sensor",
     "servo3": "servo_lead",
     "pin_m": "jumper_wire",
     "pin_f": "jumper_wire",
@@ -143,7 +148,7 @@ def hero(tmp: Path, out: Path, samples: int, size=(1600, 800)):
     col_w = [max(r[k][2][0] - r[k][1][0] for r in rows if k < len(r)) for k in range(HERO_COLUMNS)]
     v = np.array([0.0, -0.55, 1.0])  # from the front and above, steeper: less depth lost
     v /= np.linalg.norm(v)
-    lens, aspect, fill = 50.0, size[0] / size[1], 1.0
+    lens, aspect, fill = 50.0, size[0] / size[1], 1.1  # a margin: the near rows look wider
     # the rows spread to fill the frame's height: the width (three columns) sets the zoom
     width = sum(col_w) + HERO_GAP * (len(col_w) - 1)
     depths = [max(hi[1] - lo[1] for _, lo, hi in row) for row in rows]
