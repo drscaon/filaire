@@ -1,0 +1,54 @@
+name: Nightly
+
+# The nightly release train (docs/releases.md in the primvaria repository). Every night: a
+# release, a development build or nothing, by the rules of primvaria's
+# scripts/release_train.py. A release runs CI's full checks first, then opens a pull request
+# "Release <version>" that GitHub merges once its checks pass; tag-release.yml then tags it,
+# and release.yml publishes it.
+on:
+  schedule:
+    - cron: "13 0 * * *"  # 01:13 in Paris in winter, 02:13 in summer
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nightly
+
+jobs:
+  plan:
+    uses: drscaon/primvaria/.github/workflows/release-train.yml@main
+    with:
+      step: plan
+    permissions:
+      contents: read
+      issues: read
+      pull-requests: read
+
+  checks:
+    name: Full checks
+    needs: plan
+    if: needs.plan.outputs.action == 'release'
+    uses: ./.github/workflows/ci.yml
+    with:
+      full: true
+
+  release:
+    needs: [plan, checks]
+    uses: drscaon/primvaria/.github/workflows/release-train.yml@main
+    with:
+      step: release
+      version: ${{ needs.plan.outputs.version }}
+    secrets: inherit
+    permissions:
+      contents: write
+
+  dev:
+    needs: plan
+    if: needs.plan.outputs.action == 'dev'
+    uses: drscaon/primvaria/.github/workflows/release-train.yml@main
+    with:
+      step: dev
+    permissions:
+      contents: write
