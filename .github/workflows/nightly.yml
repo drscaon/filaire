@@ -1,13 +1,14 @@
 name: Nightly
 
-# The nightly release train (docs/releases.md in the primvaria repository). Every night: a
-# release, a development build or nothing, by the rules of primvaria's
+# The nightly release train (docs/releases.md in the primvaria repository). Every night after a working day
+# (Monday to Friday): a release, a development build or nothing, by the rules of primvaria's
 # scripts/release_train.py. A release runs CI's full checks first, then opens a pull request
 # "Release <version>" that GitHub merges once its checks pass; tag-release.yml then tags it,
 # and release.yml publishes it.
 on:
   schedule:
-    - cron: "13 0 * * *"  # 01:13 in Paris in winter, 02:13 in summer
+    # the nights after Monday to Friday: 01:13 in Paris from Tuesday to Saturday morning (02:13 in summer)
+    - cron: "13 0 * * 2-6"
   workflow_dispatch:
 
 permissions:
