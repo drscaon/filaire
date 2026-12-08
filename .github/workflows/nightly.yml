@@ -7,8 +7,9 @@ name: Nightly
 # and release.yml publishes it.
 on:
   schedule:
-    # the nights after Monday to Friday: 01:13 in Paris from Tuesday to Saturday morning (02:13 in summer)
-    - cron: "13 0 * * 2-6"
+    # the evenings of Monday to Friday: 22:13 in Paris (23:13 in summer); GitHub often starts
+    # scheduled runs hours late, so the evening leaves the whole night to catch up
+    - cron: "13 21 * * 1-5"
   workflow_dispatch:
 
 permissions:
