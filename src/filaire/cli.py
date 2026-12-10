@@ -38,14 +38,17 @@ VARIATION_HELP = {
     "color": "jacket colour drawn (off: first colour)",
     "stiffness": "Young's modulus drawn in the preset's range (off: middle)",
     "density": "linear density drawn in the preset's range (off: middle)",
-    "clearance": "receptacle openings drawn in their published tolerance (off: nominal)",
-    "mating": "fixed receptacles' extraction force drawn in its published limits (off: middle)",
+    "clearance": "receptacle openings drawn in their published tolerance, thread clearances of "
+    "articulated connectors (FC) in their fit class (off: nominal, middle)",
+    "mating": "fixed receptacles' extraction force drawn in its published limits, spring force of an "
+    "articulated plug (FC) in its standard's range (off: middle)",
 }
 
 
-# SimReady (PRV-66): every Filaire preset is an electrical cable (Wikidata, checked by hand);
-# sockets are fixtures of the scene, not props, and are left out.
+# SimReady (PRV-66): a Filaire preset is an electrical cable, a fibre patch cord an optical fiber
+# cable (Wikidata, checked by hand); sockets are fixtures of the scene, not props, and are left out.
 SIMREADY = {"cable": ("electrical cable", "Q188447", (1.0, 0.0, 0.0))}
+SIMREADY_PRESETS = {"fiber_fc": ("optical fiber cable", "Q197961", (1.0, 0.0, 0.0))}
 
 
 def _aspects(names):
@@ -147,9 +150,8 @@ def _cmd_generate(args) -> int:
         for package in usdz.package_pack(out):
             print(f"package {package}")
     if args.simready:
-        files = simready.export_pack(
-            out, author=args.author, license=args.license, describe=simready.by_class(SIMREADY)
-        )
+        describe = simready.by_class(SIMREADY, SIMREADY_PRESETS)
+        files = simready.export_pack(out, author=args.author, license=args.license, describe=describe)
         print(f"simready: {len(files)} assets in {Path(out) / 'simready'}")
     return 0
 

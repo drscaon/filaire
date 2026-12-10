@@ -247,6 +247,120 @@ def extraction_check(plug, receptacle_hulls, force: float, seconds: float = 5.0)
     }
 
 
+def screw_check(plug, receptacle_hulls, torque: float = 0.05, seconds: float = 6.0) -> dict:
+    """Screw an articulated plug (FC) onto its receptacle and off again, by its nut alone.
+
+    The plug's body sits on a slide along the mate frame's axis (it cannot turn: its key is in the
+    receptacle's keyway), whose end is the mated position; its moving parts are read from the file
+    (the nut on its revolute joint, the ferrule on its sprung prismatic joint). A hand turns the nut:
+    a speed servo (1.5 turn/s, 0.25 turn/s over the last 0.3 mm) whose torque is capped, while 1 N
+    pushes the body in; then the same torque the other way while 1 N pulls it out. The plug must seat,
+    the ferrule's spring must give the force drawn for it (within 5 %), and the plug must come off."""
+    spec = mujoco.MjSpec()
+    spec.option.timestep = 1e-4
+    spec.option.gravity = [0, 0, 0]
+    spec.option.cone = mujoco.mjtCone.mjCONE_ELLIPTIC
+    spec.option.impratio = 10
+    # stiff contacts: with MuJoCo's default (a 20 ms time constant) a 1 N push forces the threads
+    # through each other
+    spec.default.geom.solref = [5e-4, 1.0]
+    spec.default.geom.solimp = [0.95, 0.99, 1e-4, 0.5, 2.0]
+    add_hulls(spec, spec.worldbody, receptacle_hulls, "rec", 0.15, (0.8, 0.8, 0.8, 1))
+    nut = next(m for m in plug.moving if m.kind == "revolute")
+    thread_end = max(p[:, 2].max() for p in nut.body.mate_hulls)
+    start = -(thread_end + 0.0005)  # the nut's thread 0.5 mm short of the receptacle's
+    b = spec.worldbody.add_body(name="plug", pos=[0, 0, 0])
+    sj = b.add_joint(name="slide", type=mujoco.mjtJoint.mjJNT_SLIDE, axis=[0, 0, 1], damping=0.5)
+    sj.limited = mujoco.mjtLimited.mjLIMITED_TRUE
+    sj.range = [start - 0.02, 0.0]  # the mated position ends the slide
+    sj.solref_limit = [5e-4, 1.0]
+    sj.solimp_limit = [0.95, 0.99, 1e-4, 0.5, 2.0]
+    _explicit(b, plug.mass, plug.inertia)
+    add_hulls(spec, b, plug.mate_hulls, "plug", 0.15)
+    names = {}
+    for m in plug.moving:
+        c = b.add_body(name=m.body.name.lower(), pos=[0, 0, 0])
+        if m.kind == "revolute":
+            j = c.add_joint(
+                name=f"{c.name}_turn", type=mujoco.mjtJoint.mjJNT_HINGE, axis=[0, 0, 1], damping=m.damping
+            )
+            j.frictionloss = m.friction
+        else:
+            j = c.add_joint(
+                name=f"{c.name}_slide",
+                type=mujoco.mjtJoint.mjJNT_SLIDE,
+                axis=[0, 0, 1],
+                stiffness=m.stiffness,
+                damping=m.damping,
+            )
+        if m.limits is not None:
+            j.limited = mujoco.mjtLimited.mjLIMITED_TRUE
+            j.range = list(m.limits)
+            j.solref_limit = [5e-4, 1.0]
+            j.solimp_limit = [0.95, 0.99, 1e-4, 0.5, 2.0]
+        names[m.kind] = (j.name, m)
+        _explicit(c, m.body.mass, m.body.inertia)
+        add_hulls(spec, c, m.body.mate_hulls, c.name, 0.15)
+    act = spec.add_actuator(name="turn", target=names["revolute"][0], trntype=mujoco.mjtTrn.mjTRN_JOINT)
+    act.gaintype = mujoco.mjtGain.mjGAIN_FIXED
+    act.gainprm[0] = 1.0
+    model = spec.compile()
+    data = mujoco.MjData(model)
+    q = model.joint("slide").qposadr[0]
+    nq = model.joint(names["revolute"][0]).qposadr[0]
+    nv = model.joint(names["revolute"][0]).dofadr[0]
+    fq = model.joint(names["prismatic"][0]).qposadr[0]
+    body = model.body("plug").id
+    data.qpos[q] = start
+    # the hand: a speed servo, stable below I / dt, its torque built up over about 10 ms of lag
+    kv = 0.3 * model.body_inertia[model.body(nut.body.name.lower()).id][2] / model.opt.timestep
+    ki = kv / 0.01
+    out = {}
+    for phase, sign, push, limit in (("on", 1, 1.0, seconds), ("off", -1, -1.0, seconds)):
+        integ = 0.0
+        for _ in range(int(limit / model.opt.timestep)):
+            near = sign > 0 and data.qpos[q] > -0.0003
+            w = 2 * math.pi * (0.25 if near else 1.5)
+            err = sign * w - data.qvel[nv]
+            integ = float(np.clip(integ + ki * err * model.opt.timestep, -torque, torque))
+            data.ctrl[0] = float(np.clip(kv * err + integ, -torque, torque))
+            data.xfrc_applied[body] = [0, 0, push, 0, 0, 0]
+            mujoco.mj_step(model, data)
+            if not np.isfinite(data.qpos).all():
+                break
+            if sign < 0 and data.qpos[q] < start - 0.001:
+                break  # off: the nut has left the thread
+        out[phase] = (
+            float(data.qpos[q]),
+            float(data.qpos[nq] / (2 * math.pi)),
+            float(-names["prismatic"][1].stiffness * data.qpos[fq]),
+        )
+    drawn = float(names["prismatic"][1].attrs.get("filaire:springForceMated", 0.0))
+    seated = out["on"][0] > -5e-5
+    error = out["on"][2] / drawn - 1 if drawn else None
+    came_off = bool(out["off"][0] < start)
+    return {
+        "turns_on": round(out["on"][1], 2),
+        "seated": bool(seated),
+        "spring_force_n": round(out["on"][2], 3),
+        "drawn_force_n": round(drawn, 3),
+        "error": None if error is None else round(error, 4),
+        "came_off": came_off,
+        "finite": bool(np.isfinite(data.qpos).all()),
+        "passed": bool(
+            seated and came_off and error is not None and abs(error) <= 0.05 and np.isfinite(data.qpos).all()
+        ),
+    }
+
+
+def _explicit(body, mass: float, inertia) -> None:
+    body.explicitinertial = True
+    body.ipos = [0, 0, 0]
+    body.iquat = [1, 0, 0, 0]
+    body.mass = max(mass, 1e-4)
+    body.inertia = list(np.maximum(np.asarray(inertia, float), 1e-10))
+
+
 def twist_lock_check(
     plug, receptacle_hulls, depth: float, twist_deg: float, turn: bool = True, phase: float = 0.6
 ) -> dict:
@@ -382,6 +496,16 @@ def run_folder(
             continue
         cab = read_cable(stage, paths[0], {side: plug_variant})
         plug = replace(cab.ends[side][0], hulls=cab.ends[side][0].mate_hulls)  # placed by the MateFrames
+        if sock["attrs"].get("filaire:threadPitch"):  # screwed on by its nut (fc.py): no push-in test
+            plug.moving = cab.ends[side][0].moving
+            s = screw_check(plug, sock["hulls"])
+            report["insertion"][key] = {"screw": s}
+            log(
+                f"screw     {key:<20} {_word(s)}  seated after {s['turns_on']} turns, "
+                f"spring {s['spring_force_n']} N (drawn {s['drawn_force_n']} N, {s['error']:+.1%}), "
+                f"unscrewed: {s['came_off']}"
+            )
+            continue
         depth = float(sock["attrs"]["filaire:insertionDepth"])
         keying = str(sock["attrs"]["filaire:keying"])
         res = {"panel": insertion_suite(plug, sock["hulls"], depth, keying)}

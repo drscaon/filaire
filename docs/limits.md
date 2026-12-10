@@ -13,12 +13,18 @@ Part of the [Filaire](../README.md) documentation.
   with the model, not that the model matches a real cable. See
   [Checking a preset against a real cable](physics.md#checking-a-preset-against-a-real-cable).
 - **Approximate connectors.** See [Connectors](connectors.md#connectors): simplified
-  outlines, no moving latches, threads or contacts; several dimensions not
-  from a source. The clearance around the plug is published for four
+  outlines, no moving latches or contacts, threads and moving parts on the FC
+  plug only; several dimensions not from a source. The clearance around the plug is published for four
   families and drawn within its tolerance for two (USB-C, USB-A, each from
   one manufacturer's drawing, the plug's own tolerance not included);
   elsewhere it is a fixed estimate. A real USB-A port takes up much of its 0.25 to 0.31 mm of
   play with spring tabs, which are not modelled: the plug sits looser here.
+- **The FC plug's spring.** Its force when mated is the standard's range; its
+  rate and travel are estimates, and the ferrule meets a rigid one (the other
+  side's spring is not modelled). The seat in the screw check is the end of the
+  plug's slide, not the contact alone (see [Physics](physics.md#mujoco-checks)).
+  The BNC's sleeve and the RJ45 latch still move with their plug; articulating
+  them, and the ST, SC, LC, DisplayPort and SATA plugs, comes next.
 - **Elastic, straight rest shape.** No plastic set (a real cable keeps its
   coils), no initial tension in coiled cords, no knots.
 - **Isaac Sim not tested here.** The files follow the standard `UsdPhysics`

@@ -48,6 +48,24 @@ class Body:
     hulls: list = field(default_factory=list)  # point arrays in the body frame
     attrs: dict = field(default_factory=dict)
     mate_hulls: list = field(default_factory=list)  # the same hulls in the MateFrame, if the body has one
+    moving: list = field(default_factory=list)  # [MovingJoint]: parts on joints of their own (an end's)
+
+
+@dataclass
+class MovingJoint:
+    """A part of a connector end on a joint of its own, about or along the end Body's +Z: a coupling
+    nut (revolute), a sprung ferrule (prismatic). Its body is placed like the end's Body."""
+
+    body: Body
+    kind: str  # revolute | prismatic
+    limits: tuple | None  # (lower, upper), m for a prismatic joint
+    stiffness: float  # SI: N/m or N m/rad
+    damping: float
+    attrs: dict = field(default_factory=dict)
+
+    @property
+    def friction(self) -> float:
+        return float(self.attrs.get("filaire:jointFriction", 0.0))
 
 
 def _body(prim, cache) -> Body:
@@ -142,11 +160,47 @@ def read_cable(stage: Usd.Stage, path: str, variants: dict | None = None) -> Cab
         attach = UsdPhysics.FixedJoint(prim.GetPrimAtPath(f"End_{side.upper()}/Attach"))
         lp = np.asarray(attach.GetLocalPos0Attr().Get(), float)
         lr = quat_to_matrix(attach.GetLocalRot0Attr().Get())
-        ends[side] = (_body(body, cache), lp, lr)
+        b = _body(body, cache)
+        b.moving = _moving(prim.GetPrimAtPath(f"End_{side.upper()}"), body, cache)
+        ends[side] = (b, lp, lr)
     sel = {s: vsets.GetVariantSet(f"end_{s}").GetVariantSelection() for s in ("a", "b")}
     g = read_ground(stage)
     mu = g["dynamic_friction"] if g else 0.5
     return CableData(prim.GetName(), attrs, segs, joints, ends, sel, mu)
+
+
+def _moving(end_prim, body_prim, cache) -> list:
+    """The moving parts of an end: each joint under it whose first body is the end's Body."""
+    out = []
+    for jp in end_prim.GetChildren():
+        if jp.IsA(UsdPhysics.RevoluteJoint):
+            kind, j = "revolute", UsdPhysics.RevoluteJoint(jp)
+        elif jp.IsA(UsdPhysics.PrismaticJoint):
+            kind, j = "prismatic", UsdPhysics.PrismaticJoint(jp)
+        else:
+            continue
+        if [str(x) for x in j.GetBody0Rel().GetTargets()] != [str(body_prim.GetPath())]:
+            continue
+        part = end_prim.GetStage().GetPrimAtPath(j.GetBody1Rel().GetTargets()[0])
+        lo, hi = j.GetLowerLimitAttr().Get(), j.GetUpperLimitAttr().Get()
+        limits = None if lo is None or hi is None or not math.isfinite(lo) else (float(lo), float(hi))
+        attrs = {a.GetName(): a.Get() for a in jp.GetAttributes() if a.GetName().startswith("filaire:")}
+        b = _body(part, cache)
+        b.mate_hulls = [
+            _in_frame(h, body_prim.GetChild("MateFrame"), cache)
+            for h in part.GetChild("Collision").GetChildren()
+        ]
+        out.append(
+            MovingJoint(
+                b,
+                kind,
+                limits,
+                float(attrs.get("filaire:jointStiffness", 0.0)),
+                float(attrs.get("filaire:jointDamping", 0.0)),
+                attrs,
+            )
+        )
+    return out
 
 
 def cable_paths(stage: Usd.Stage) -> list[str]:

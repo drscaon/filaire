@@ -83,6 +83,7 @@ generator's objects) and runs, on CPU:
 | insertion | each plug pushed along its axis (5 N max) into the fixed receptacle and the receptacle on a cable, at 0°, 90° and 180° | goes fully in at the angles its keying allows, stopped before 60 % of the depth at the others |
 | extraction | receptacles with a drawn extraction force: the plug, fully in, on a slide with that force as joint friction, pulled with a force rising to it in 5 s | breaks free (10 mm/s) within 5 % of the drawn force |
 | lock | bayonets: pushed fully in, turned by the locking angle (0.05 N·m max), then pulled back with 5 N; and pulled without the turn | turned, stays more than 90 % in; not turned, comes out |
+| screw | articulated plugs (FC): the body on a slide ending at the mated position, the nut turned by a hand (a speed servo, 1.5 turn/s then 0.25 turn/s over the last 0.3 mm, torque capped at 0.05 N·m) while 1 N pushes; then the same torque the other way while 1 N pulls; stiff contacts (0.5 ms) | seats, the ferrule's spring within 5 % of the force drawn for it, comes off |
 
 For speed, the drop test simulates the cable with at most 60 links (groups
 of segments merged, springs in series, same `E·I`) and without the twist
@@ -90,7 +91,17 @@ hinge: in generalised coordinates a chain's mass matrix is dense and a step
 costs the cube of its joints. Each joint gets an armature (added inertia)
 and critical damping so that stiff, light links stay stable with a 1 ms
 step; neither changes a static equilibrium, which is what the sag and coil
-checks compare.
+checks compare. An end's moving parts (an FC plug's nut and ferrule) are
+child bodies of the end on their own joints, with the same kind of armature.
+
+The screw check drives the nut as a hand would, at a speed with a capped
+torque, not with a torque switched on and off: each switch-on spins the light
+nut (1.8 g) up within a step and slams the thread, and stiff contacts then lock
+a preload of hundreds of newtons that the same torque cannot undo. The seat is
+the slide's end (the shoulder also meets the adapter's face), because a seat
+made by contact alone locked the thread at random in MuJoCo; on an FC plug
+screwed by hand, the ferrule's spring measures 3 % under the drawn force (the
+contacts' compliance), within the check's 5 %.
 
 ![Six cables dropped onto a steel frame, simulated in MuJoCo](https://raw.githubusercontent.com/drscaon/filaire/main/docs/images/drop.gif)
 
@@ -136,6 +147,7 @@ from the OpenUSD file, rendered in Blender:
 | `m12_sensor` | 148 | 0.001–0.0016 | 52–54 | 3/3 (0.009 m/s, 0.01 mm) | sag −0.8 % | M12 ✓ |
 | `ribbon_idc` | 52 | 0.00011–0.00017 | 24–26 | 3/3 (0.004 m/s, 0.00 mm) | sag −0.8 % | IDC ✓ |
 | `coiled_handset` | 66 | (coil) | 108–114 | 3/3 (0.001 m/s, 0.00 mm) | sag −0.8 % | RJ9 ✓ |
+| `fiber_fc` | 222 | 0.00016–0.00028 | 20 | 2/2 (0.005 m/s, 0.01 mm) | sag −0.8 % | FC screwed on in 3.9 turns, spring −3.2 %, off ✓ |
 
 Every keyed connector was stopped at 90° and 180° (at most 12 % of its
 depth, the IDC socket's flat face entering a little before its key meets the

@@ -26,6 +26,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from . import centerline as cl
+from . import fc, threads
 from . import geometry2d as g2
 from .catalog import POISSON, PRESETS, end_connector
 from .connectors import (
@@ -128,6 +129,10 @@ class End:
     com: np.ndarray = field(default_factory=lambda: np.zeros(3))
     inertia: np.ndarray = field(default_factory=lambda: np.zeros((3, 3)))
     opening: tuple | None = None  # a receptacle's opening drawn for it (mm), None: nominal
+    # parts that move on joints of their own (fc.MovingPart: a coupling nut, a sprung ferrule),
+    # in the end's frame at rest; the Body above is the part the cable holds
+    moving: list = field(default_factory=list)
+    drawn: dict = field(default_factory=dict)  # what was drawn for an articulated plug (fc.py)
 
 
 @dataclass
@@ -165,6 +170,8 @@ class Cable:
     stripes: tuple | None = None  # jacket colour of each wire, across the width (flat, figure-8)
     # {"a" | "b": (width, height) mm}: the opening drawn for an end's receptacle on the cable
     openings: dict = field(default_factory=dict)
+    # {"a" | "b": {name: value}}: what was drawn for an end's articulated plug (fc.py)
+    articulations: dict = field(default_factory=dict)
 
     def jacket_pieces(self, mesh: TriMesh) -> list[tuple[TriMesh, str]]:
         """A segment's tube (in the segment's frame) by colour: one piece per wire colour when the
@@ -223,7 +230,8 @@ class Cable:
         return float(sum(self.segment_density(sg) for sg in self.segments) * self.segment_length)
 
     def end_mass(self, end: str) -> float:
-        return self.ends[end][self.selected[end]].mass
+        e = self.ends[end][self.selected[end]]
+        return e.mass + sum(m.mass for m in e.moving)
 
 
 def _segment_length(width: float, length: float, max_segments: int) -> float:
@@ -258,12 +266,21 @@ def _hex_to_rgb(color: str) -> tuple:
     return tuple(int(c[i : i + 2], 16) / 255 for i in (0, 2, 4))
 
 
-def connector_end(variant: str, cable_color: str, opening: tuple[float, float] | None = None) -> End:
+def connector_end(
+    variant: str,
+    cable_color: str,
+    opening: tuple[float, float] | None = None,
+    articulation: dict | None = None,
+) -> End:
     """Geometry of a connector variant in its own frame (origin on the mating plane).
 
-    opening: a receptacle's opening (mm, width and height), drawn for it; None: the nominal one."""
+    opening: a receptacle's opening (mm, width and height), drawn for it; None: the nominal one.
+    articulation: for an articulated plug, what was drawn for it (fc.py: spring_force N,
+    nut_clearance m); None: the middle of each range."""
     key, role = end_connector(variant)
     spec = with_opening(CONNECTORS[key], opening if role == "inline" else None)
+    if spec.articulated == "fc" and role == "plug":
+        return _fc_end(variant, key, cable_color, articulation)
     parts = plug_parts(spec) if role == "plug" else receptacle_parts(spec, "inline")
     # visuals by colour and look (metal, plastic, clear); the colliders below come from `parts`
     looks = plug_looks(spec) if role == "plug" else receptacle_looks(spec, "inline")
@@ -285,6 +302,33 @@ def connector_end(variant: str, cable_color: str, opening: tuple[float, float] |
         mp["com"],
         mp["inertia"],
         opening if role == "inline" else None,
+    )
+
+
+def fc_nominal() -> dict:
+    """The middle of what is drawn for an FC plug: spring force (N), nut thread clearance (m)."""
+    lo, hi = threads.clearance_range("internal", fc.PITCH, fc.MAJOR)
+    return {"spring_force": sum(fc.SPRING_FORCE) / 2, "nut_clearance": (lo + hi) / 2}
+
+
+def _fc_end(variant: str, key: str, cable_color: str, articulation: dict | None) -> End:
+    drawn = dict(articulation or fc_nominal())
+    parts = fc.plug(cable_color, drawn["spring_force"], drawn["nut_clearance"])
+    visuals, hulls, mass, com, inertia = parts["frame"]
+    return End(
+        variant,
+        key,
+        "plug",
+        np.eye(3),
+        np.zeros(3),
+        visuals,
+        hulls,
+        mass,
+        com,
+        inertia,
+        None,
+        parts["moving"],
+        drawn,
     )
 
 
@@ -351,7 +395,8 @@ def stripped_end(profile: tuple, colors: list) -> End:
 
 def _end_height(end: End) -> float:
     """Height of the frame origin above the ground when the end lies flat (y up)."""
-    lo = min(v[0].bounds[0][1] for v in end.visuals) if end.visuals else 0.0
+    meshes = _end_meshes(end)
+    lo = min(v.bounds[0][1] for v in meshes) if meshes else 0.0
     return -lo + 0.0005
 
 
@@ -372,6 +417,7 @@ def build_cable(
     coil_length: float | None = None,
     coil_leads: tuple = (0.0, 0.0),
     openings: dict | None = None,
+    articulations: dict | None = None,
 ) -> Cable:
     pr = PRESETS[preset_key]
     stripes = pr.get("stripes", {}).get(color)
@@ -432,7 +478,9 @@ def build_cable(
         for variant in end_options[end]:
             key, role = end_connector(variant)
             if key:
-                ends[end][variant] = connector_end(variant, color, (openings or {}).get(end))
+                ends[end][variant] = connector_end(
+                    variant, color, (openings or {}).get(end), (articulations or {}).get(end)
+                )
             elif role == "stripped":
                 ends[end][variant] = stripped_end(profile, pr["conductors"])
             else:
@@ -553,6 +601,7 @@ def build_cable(
         selected=selected,
         stripes=tuple(stripes) if stripes else None,
         openings=dict(openings or {}),
+        articulations=dict(articulations or {}),
     )
 
 
@@ -561,18 +610,23 @@ def _interp_rows(x: float, xs: np.ndarray, rows: np.ndarray) -> np.ndarray:
     return v / np.linalg.norm(v)
 
 
+def _end_meshes(end: End) -> list:
+    """Every visual mesh of an end, its moving parts' included."""
+    return [v[0] for v in end.visuals] + [v[0] for m in end.moving for v in m.visuals]
+
+
 def _end_width(end: End) -> float:
-    if not end.visuals:
+    meshes = _end_meshes(end)
+    if not meshes:
         return 0.0
-    return max(v[0].bounds[1][0] for v in end.visuals) - min(v[0].bounds[0][0] for v in end.visuals)
+    return max(v.bounds[1][0] for v in meshes) - min(v.bounds[0][0] for v in meshes)
 
 
 def _end_extent(end: End) -> float:
-    if not end.visuals:
+    meshes = _end_meshes(end)
+    if not meshes:
         return 0.0
-    lo = min(v[0].bounds[0][2] for v in end.visuals)
-    hi = max(v[0].bounds[1][2] for v in end.visuals)
-    return hi - lo
+    return max(v.bounds[1][2] for v in meshes) - min(v.bounds[0][2] for v in meshes)
 
 
 def _helix(path: np.ndarray, s: np.ndarray, coil: dict):

@@ -53,6 +53,7 @@ import numpy as np
 from pxr import Gf, Sdf, Usd, UsdGeom, UsdPhysics, UsdShade, Vt
 from scipy.spatial import ConvexHull
 
+from . import fc, threads
 from .cable import DAMPING_TIME, Cable, End, cable_color_rgb
 from .catalog import CONNECTOR_FRICTION, CONNECTOR_RESTITUTION, JACKETS, PRESETS
 from .connectors import (
@@ -341,6 +342,15 @@ def _end_variant(
         spec = with_opening(CONNECTORS[end.connector], end.opening)
         _mate_frame(stage, f"{base}/Body/MateFrame", spec, role, "cable")
     if not physics:
+        for part in end.moving:  # visuals only, placed like the Body
+            x = UsdGeom.Xform.Define(stage, f"{base}/{part.name}")
+            _xform(x, end.rotation, end.origin)
+            _visual(
+                stage,
+                looks,
+                f"{base}/{part.name}/Visual",
+                [(m, c, *LOOKS.get(k, LOOKS["plastic"])) for m, c, k in part.visuals],
+            )
         return
     UsdPhysics.RigidBodyAPI.Apply(bp)
     _mass(bp, end.mass, end.com, end.inertia)
@@ -353,6 +363,55 @@ def _end_variant(
     j.CreateLocalRot0Attr(_quat(Rs.T @ end.rotation))
     j.CreateLocalPos1Attr(Gf.Vec3f(0, 0, 0))
     j.CreateLocalRot1Attr(Gf.Quatf(1, 0, 0, 0))
+    for part in end.moving:
+        _moving_part(stage, looks, base, bp.GetPath(), end, part, mats)
+
+
+def _moving_part(stage, looks, base: str, body_path, end, part, mats) -> None:
+    """A moving part of an end (fc.MovingPart): a rigid body beside the end's Body, placed like it,
+    on a revolute or prismatic joint about or along the Body's +Z (its mate frame's axis)."""
+    path = f"{base}/{part.name}"
+    x = UsdGeom.Xform.Define(stage, path)
+    _xform(x, end.rotation, end.origin)
+    _visual(
+        stage, looks, f"{path}/Visual", [(m, c, *LOOKS.get(k, LOOKS["plastic"])) for m, c, k in part.visuals]
+    )
+    p = x.GetPrim()
+    UsdPhysics.RigidBodyAPI.Apply(p)
+    _mass(p, part.mass, part.com, part.inertia)
+    _collision_hulls(stage, f"{path}/Collision", part.hulls, mats["connector"])
+    jpath = f"{base}/{part.name}Joint"
+    if part.joint == "revolute":
+        j = UsdPhysics.RevoluteJoint.Define(stage, jpath)
+        drive = UsdPhysics.DriveAPI.Apply(j.GetPrim(), "angular")
+        drive.CreateStiffnessAttr(float(part.stiffness * DEG))  # per degree
+        drive.CreateDampingAttr(float(part.damping * DEG))
+    elif part.joint == "prismatic":
+        j = UsdPhysics.PrismaticJoint.Define(stage, jpath)
+        drive = UsdPhysics.DriveAPI.Apply(j.GetPrim(), "linear")
+        drive.CreateStiffnessAttr(float(part.stiffness))
+        drive.CreateDampingAttr(float(part.damping))
+    else:
+        raise ValueError(f"unknown joint {part.joint!r}")
+    drive.CreateTypeAttr(UsdPhysics.Tokens.force)
+    drive.CreateTargetPositionAttr(0.0)  # the rest position: the spring's, for a sprung part
+    j.CreateAxisAttr(UsdPhysics.Tokens.z)
+    if part.limits is not None:
+        j.CreateLowerLimitAttr(float(part.limits[0]))
+        j.CreateUpperLimitAttr(float(part.limits[1]))
+    j.CreateBody0Rel().SetTargets([body_path])
+    j.CreateBody1Rel().SetTargets([p.GetPath()])
+    for k in ("LocalPos0", "LocalPos1"):
+        getattr(j, f"Create{k}Attr")(Gf.Vec3f(0, 0, 0))
+    for k in ("LocalRot0", "LocalRot1"):
+        getattr(j, f"Create{k}Attr")(Gf.Quatf(1, 0, 0, 0))
+    jp = j.GetPrim()
+    _attr(jp, "filaire:jointStiffness", _F.Float, float(part.stiffness))  # SI: N/m or N m/rad
+    _attr(jp, "filaire:jointDamping", _F.Float, float(part.damping))
+    if part.friction:
+        _attr(jp, "filaire:jointFriction", _F.Float, float(part.friction))  # N or N m, dry
+    for name, value in part.attrs.items():
+        _attr(jp, name, _F.Float, float(value))
 
 
 def _segment(stage, looks, path: str, cable: Cable, seg, mats) -> None:
@@ -520,6 +579,9 @@ def drawn_values(c: Cable) -> dict:
         values["coil_leads_m"] = [float(x) for x in c.coil["leads"]]
     for end, (w, h) in sorted(c.openings.items()):  # a receptacle on the cable: its drawn opening
         values[f"end_{end}_opening_m"] = [float(w * MM), float(h * MM)]
+    for end, drawn in sorted(c.articulations.items()):  # an articulated plug: its spring, its thread
+        values[f"end_{end}_spring_force_n"] = float(drawn["spring_force"])
+        values[f"end_{end}_thread_clearance_m"] = float(drawn["nut_clearance"])
     return values
 
 
@@ -572,7 +634,14 @@ def export_cables(path: str | Path, scene, physics: bool = True) -> Path:
         write_identity(prim, name=c.name, preset=c.preset_key, seed=scene.seed, identifier=f"./{path.name}")
         write_labels(prim, ("cable", c.preset_key))
         # the clearance is an aspect of a cable only when it carries a receptacle with a drawn opening
-        own = [a for a in aspects if (a != "clearance" or c.openings) and a != "mating"]
+        # and, for an articulated plug (FC), its thread clearance and its spring force
+        own = [
+            a
+            for a in aspects
+            if (a not in ("clearance", "mating"))
+            or (a == "clearance" and (c.openings or c.articulations))
+            or (a == "mating" and c.articulations)
+        ]
         write_variation(prim, own, drawn_values(c))
         write_measured(prim, measured_values(c))
         _cable_attrs(prim, c)
@@ -613,13 +682,47 @@ def socket_layout(keys: list[str], openings: dict | None = None) -> list[tuple[s
     R = np.c_[[-1.0, 0.0, 0.0], [0.0, 0.0, 1.0], [0.0, 1.0, 0.0]]  # X = -x, Y = up, Z = +y
     for key in keys:
         spec = with_opening(CONNECTORS[key], (openings or {}).get(key))
-        parts = receptacle_parts(spec, "panel")
-        lo, hi = part_mesh(parts).bounds
+        if spec.articulated == "fc":
+            lo, hi = merge([v[0] for v in fc.adapter(fc_adapter_clearance())["visuals"]]).bounds
+        else:
+            lo, hi = part_mesh(receptacle_parts(spec, "panel")).bounds
         w = hi[0] - lo[0]
         x += w / 2
         out.append((key, R, np.array([x, 0.0, -lo[1] + 0.0005])))
         x += w / 2 + 0.03
     return out
+
+
+def fc_adapter_clearance() -> float:
+    """The middle of an FC adapter's thread clearance band (6g), m."""
+    lo, hi = threads.clearance_range("external", fc.PITCH, fc.MAJOR)
+    return (lo + hi) / 2
+
+
+def _fc_socket(stage, sp, key, spec, R, origin, path, seed, clearance, clearance_drawn, physics) -> None:
+    """An FC adapter in a device face (fc.adapter), its thread clearance drawn or the middle one."""
+    drawn = clearance is not None and clearance_drawn
+    clearance = clearance if clearance is not None else fc_adapter_clearance()
+    a = fc.adapter(clearance)
+    x = UsdGeom.Xform.Define(stage, sp)
+    write_identity(x.GetPrim(), name=key, preset=key, seed=seed if drawn else 0, identifier=f"./{path.name}")
+    write_labels(x.GetPrim(), ("socket", key))
+    if drawn:
+        write_variation(x.GetPrim(), ("clearance",), {"thread_clearance_m": float(clearance)})
+    else:
+        write_variation(x.GetPrim(), (), {})
+    _xform(x, R, origin)
+    looks = _Looks(stage, sp)
+    _visual(stage, looks, f"{sp}/Visual", [(m, c, *LOOKS[k]) for m, c, k in a["visuals"]])
+    if physics:
+        mat = _physics_material(stage, sp, "connector", CONNECTOR_FRICTION, CONNECTOR_RESTITUTION)
+        _collision_hulls(stage, f"{sp}/Collision", a["hulls"], mat)
+    _attr(x.GetPrim(), "filaire:mass", _F.Float, float(a["mass"]))
+    _attr(x.GetPrim(), "filaire:geometricKeying", _F.Token, keying_of(spec))
+    _attr(x.GetPrim(), "filaire:threadClearance", _F.Float, float(clearance))
+    _attr(x.GetPrim(), "filaire:threadPitch", _F.Float, float(fc.PITCH))
+    _attr(x.GetPrim(), "filaire:threadMajorDiameter", _F.Float, float(fc.MAJOR))
+    _mate_frame(stage, f"{sp}/MateFrame", spec, "receptacle", "panel")
 
 
 def export_sockets(
@@ -630,24 +733,33 @@ def export_sockets(
     openings: dict | None = None,
     extractions: dict | None = None,
     mating_drawn: bool = True,
+    threads_drawn: dict | None = None,
+    clearance_drawn: bool = True,
 ) -> Path:
     """Fixed receptacles (device ports, inlets, wall sockets) of the given connector families.
 
     openings: {key: (width, height) mm}, the opening drawn for a receptacle (generator.socket_openings);
     a family not in it keeps its nominal opening. extractions: {key: N}, the extraction force drawn
     for a receptacle (generator.socket_extractions), recorded as drawn when mating_drawn (else the
-    middle of its limits, written as filaire:extractionForce only). seed: the scene's, recorded on
-    each receptacle."""
+    middle of its limits, written as filaire:extractionForce only). threads_drawn: {key: m}, the
+    thread clearance drawn for an articulated receptacle (generator.socket_threads), recorded as
+    drawn when clearance_drawn. seed: the scene's, recorded on each receptacle."""
     path = Path(path)
     openings = openings or {}
     extractions = extractions or {}
+    threads_drawn = threads_drawn or {}
     stage, _world = _new_stage(path, physics)
     set_group(UsdGeom.Scope.Define(stage, "/World/Sockets").GetPrim())
     layout = socket_layout(keys, openings)
     for key, R, origin in layout:
         spec = with_opening(CONNECTORS[key], openings.get(key))
-        parts = receptacle_parts(spec, "panel")
         sp = f"/World/Sockets/{key}"
+        if spec.articulated == "fc":
+            _fc_socket(
+                stage, sp, key, spec, R, origin, path, seed, threads_drawn.get(key), clearance_drawn, physics
+            )
+            continue
+        parts = receptacle_parts(spec, "panel")
         x = UsdGeom.Xform.Define(stage, sp)
         # a receptacle's preset is its connector family; its seed is the scene's when it is drawn
         drawn_seed = seed if key in openings or (mating_drawn and key in extractions) else 0

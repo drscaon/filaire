@@ -8,6 +8,7 @@ from pathlib import Path
 
 import numpy as np
 
+from . import fc, threads
 from .cable import Cable, build_cable
 from .catalog import PRESETS, end_connector
 from .centerline import LAYOUTS
@@ -28,6 +29,8 @@ _STREAMS = {
     "leads": 7,
     "clearance": 8,
     "mating": 9,
+    "thread": 10,  # an articulated plug's thread clearance (aspect: clearance)
+    "spring": 11,  # an articulated plug's spring force (aspect: mating)
 }
 
 
@@ -168,6 +171,21 @@ def make_cable(
                 if var.clearance:
                     openings[end] = drawn_opening
 
+    # an articulated plug (FC): its nut's thread clearance in the 6H band (clearance aspect) and its
+    # ferrule's spring force in the standard's range (mating aspect), per end; the middle when off
+    articulations = {}
+    rng_thread, rng_spring = _rng(seed, index, "thread"), _rng(seed, index, "spring")
+    for end in ("a", "b"):
+        if not any(CONNECTORS[k].articulated for k, _ in map(end_connector, options[end]) if k):
+            continue
+        u_thread, u_spring = float(rng_thread.uniform()), float(rng_spring.uniform())  # always drawn
+        lo, hi = threads.clearance_range("internal", fc.PITCH, fc.MAJOR)
+        f_lo, f_hi = fc.SPRING_FORCE
+        articulations[end] = {
+            "spring_force": f_lo + (u_spring if var.mating else 0.5) * (f_hi - f_lo),
+            "nut_clearance": lo + (u_thread if var.clearance else 0.5) * (hi - lo),
+        }
+
     return build_cable(
         name=f"{preset_key}_{index:03d}",
         preset_key=preset_key,
@@ -184,6 +202,7 @@ def make_cable(
         max_segments=max_segments,
         coil_leads=leads,
         openings=openings,
+        articulations=articulations,
     )
 
 
@@ -282,6 +301,18 @@ def socket_extractions(keys: list[str], seed: int, var: Variations) -> dict:
     return out
 
 
+def socket_threads(keys: list[str], seed: int, var: Variations) -> dict:
+    """The thread clearance drawn for each articulated fixed receptacle (m, radial per side), in the
+    6g band of an external thread (the middle when the clearance aspect is off)."""
+    out = {}
+    for i, key in enumerate(keys):
+        if CONNECTORS[key].articulated:
+            u = float(_rng(seed, SOCKET_INDEX + i, "thread").uniform())  # always drawn: same stream
+            lo, hi = threads.clearance_range("external", fc.PITCH, fc.MAJOR)
+            out[key] = lo + (u if var.clearance else 0.5) * (hi - lo)
+    return out
+
+
 def summarize(scene: Scene) -> dict:
     cs = scene.cables
     masses = np.array([c.mass + c.end_mass("a") + c.end_mass("b") for c in cs])
@@ -339,6 +370,8 @@ def write_outputs(
                 openings,
                 extractions,
                 scene.variations.mating,
+                socket_threads(scene.connectors, scene.seed, scene.variations),
+                scene.variations.clearance,
             )
         )
     for file in files:  # what only one engine reads: a layer over each file (physx.py, newton.py)

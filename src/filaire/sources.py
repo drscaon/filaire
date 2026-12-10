@@ -21,7 +21,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from . import cable
+from . import cable, fc, threads
 from .catalog import CONNECTOR_FRICTION, CONNECTOR_RESTITUTION, JACKETS, POISSON, PRESETS
 from .connectors import CONNECTORS
 
@@ -344,6 +344,42 @@ SOURCES = {
         "length of insulated core and of bare copper at a stripped end",
         note="12 mm of core out of the jacket and 6 mm of bare copper, as for a screw terminal",
     ),
+    "fiber_simplex": Source(
+        "datasheet",
+        "simplex fibre patch cord, Ø 3.0 mm: Prysmian UCFIBRE simplex D42, 3.0 ± 0.1 mm, nominal 10 kg/km; "
+        "Rosenberger simplex cable 3.0 mm, ± 0.2 mm, 9.0 kg/km (informative)",
+        (
+            "https://www.prysmian.com/sites/www.prysmian.com/files/media/documents/D42_e_0.pdf",
+            "https://res.cloudinary.com/rdm/epim/DATA_SH_SIMPLEX_CABLES_PATCHCORD.PDF",
+        ),
+    ),
+    "fc_interface": Source(
+        "standard table",
+        "FC-PC connector interface, IEC 61754-13:2024 (public preview): ferrule compression force 7.8 to "
+        "11.8 N when the plug is mated; thread M8 × 0.75 and ferrule Ø 2.5 mm; plug key at most 2.14 mm "
+        "wide (FC/PC)",
+        (
+            "https://standards.iteh.ai/catalog/standards/iec/1aa34a6b-a23b-4c3b-9aee-eedeb56c941e/iec-61754-13-2024",
+            "https://en.wikipedia.org/wiki/FC_connector",
+        ),
+    ),
+    "thread_fit": Source(
+        "standard table",
+        "ISO 965-1 fit of a metric thread, 6g external in 6H internal, from its public formulas: position g "
+        "(15 + 11 P) um below the basic profile, grade 6 pitch-diameter band 90 P^0.4 d^0.1 um (external), "
+        "1.32 times that (internal); the same computation as Quincaillerie's fits.py",
+        (
+            "https://online.flippingbook.com/view/954046886/678/",
+            "https://roymech.org/Useful_Tables/Screws/Thread_tol.html",
+        ),
+    ),
+    "fc_spring_rate": Source(
+        "estimate",
+        "rate and travel of an FC ferrule's spring",
+        note="no public source gives them: the standard fixes the force when mated (7.8 to 11.8 N). 10 N/mm "
+        "and 1.5 mm keep the mated force inside the travel; what a robot feels is the mated force, drawn in "
+        "the standard's range",
+    ),
 }
 
 DIAMETER = {  # preset: (source, range the source gives, mm) for the profile's diameter (height of a figure-8)
@@ -371,6 +407,7 @@ DIAMETER = {  # preset: (source, range the source gives, mm) for the profile's d
     "balance_lead": ("hookup_wire", None, None),
     "bnc_coax": ("rg58", 4.83, 5.07),
     "coiled_handset": ("thin_cord", None, None),
+    "fiber_fc": ("fiber_simplex", 2.8, 3.2),
 }
 
 _PAIR = 2 * 32.7, 2 * 49.1  # two silicone wires, 14 or 12 AWG
@@ -399,6 +436,7 @@ WEIGHT = {  # preset: (source, range the source gives, g/m) for the linear densi
     "balance_lead": ("hookup_wire", None, None),
     "bnc_coax": ("rg58", 36.0, 40.0),
     "coiled_handset": ("thin_cord", None, None),
+    "fiber_fc": ("fiber_simplex", 9.0, 10.0),
 }
 
 FRICTION = {  # jacket: (source, range the source gives)
@@ -481,6 +519,22 @@ def _materials() -> list[Value]:
             ):
                 if value is not None:
                     out.append(Value(f"CONNECTORS.{key}.mating.{name}", value, "N", m.source))
+    out += [
+        Value("fc.SPRING_FORCE.min", fc.SPRING_FORCE[0], "N", "fc_interface", 7.8, 11.8),
+        Value("fc.SPRING_FORCE.max", fc.SPRING_FORCE[1], "N", "fc_interface", 7.8, 11.8),
+        Value("fc.PITCH", fc.PITCH * 1e3, "mm", "fc_interface", 0.75, 0.75),
+        Value("fc.MAJOR", fc.MAJOR * 1e3, "mm", "fc_interface", 8.0, 8.0),
+        Value("fc.FERRULE_RADIUS", fc.FERRULE_RADIUS * 2e3, "mm (Ø)", "fc_interface", 2.5, 2.5),
+        Value("fc.KEY_WIDTH", fc.KEY_WIDTH * 1e3, "mm", "fc_interface", None, 2.14),
+        Value("fc.SPRING_RATE", fc.SPRING_RATE * 1e-3, "N/mm", "fc_spring_rate"),
+        Value("fc.FERRULE_TRAVEL", fc.FERRULE_TRAVEL * 1e3, "mm", "fc_spring_rate"),
+    ]
+    for kind in ("external", "internal"):
+        lo, hi = threads.clearance_range(kind, fc.PITCH, fc.MAJOR)
+        for end, x in (("min", lo), ("max", hi)):
+            out.append(
+                Value(f"threads.clearance_range.{kind}.{end} (M8 × 0.75)", x * 1e3, "mm", "thread_fit")
+            )
     return out
 
 

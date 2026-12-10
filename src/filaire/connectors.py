@@ -116,6 +116,9 @@ class ConnectorSpec:
     # from the receptacle) to lock; its receptacle then keeps clear of everything the plug sweeps
     twist: float = 0.0
     mating: Mating | None = None  # published mating forces of its fixed receptacle
+    # a connector whose moving parts are bodies of their own (fc.py): its plug and fixed receptacle
+    # come from that module; its layers above still describe the plug's cross-sections (keying)
+    articulated: str = ""
 
     @property
     def depth(self) -> float:
@@ -1039,6 +1042,41 @@ CONNECTORS: dict[str, ConnectorSpec] = {
             "interface (barrel 9.78–9.91, sleeve ≥ 10.52 inside, pin 1.32–1.37, 1/4 turn): "
             "https://www.chipfind.net/static/pdf/amphenol/bnc_coaxial_connectors.pdf",
             "coupling nut Ø14.50: https://www.milestek.com/media/descriptions/productspecs/MTCN0001.pdf",
+        ],
+    ),
+    "fc": ConnectorSpec(
+        key="fc",
+        label="FC/PC (fibre, screw-on)",
+        standard="IEC 61754-13",
+        gender="male",
+        keying="keyed",
+        articulated="fc",
+        # the nose (Ø4) and its key, what enters the adapter's barrel; the ferrule and the nut,
+        # bodies of their own, are not in these sections (fc.py)
+        layers=[Layer(0.0, 2.0, g2.union(g2.circle(4.0), g2.rect(2.0, 0.65, 0.0, 2.275)))],
+        body=[(1.0, g2.circle(6.4)), (8.0, g2.circle(6.4)), (31.0, g2.circle(6.8))],  # shoulder, body, boot
+        inline=None,
+        panel=(6.0, g2.rect(15.0, 15.0)),
+        clearance=0.1,
+        density=6000.0,
+        plug_name="FC/PC plug",
+        panel_name="FC adapter (device)",
+        shell=_METAL,
+        socket_shell=_METAL,
+        color="#e8c62c",
+        approximate=[
+            "ferrule spring rate 10 N/mm and travel 1.5 mm (the standard gives the force when mated)",
+            "ferrule length 10, nose Ø4 × 2 around Ø2.6, key 2.0 × 0.65 on it",
+            "shoulder Ø6.4 × 1, body Ø6.4 × 8, boot Ø6.8 to Ø3.8 over 31",
+            "nut 7 long, its thread 4 long, its lip bore Ø6.8",
+            "adapter bore Ø4.2, keyway 60° wide and 2.5 deep, sleeve bore Ø2.53 from 2.6 deep",
+            "adapter flange 15 × 15 × 4, device face 24 × 24 × 16",
+        ],
+        sources=[
+            "thread M8 × 0.75, ferrule Ø2.5, key: https://en.wikipedia.org/wiki/Optical_fiber_connector",
+            "ferrule force 7.8 to 11.8 N when mated (IEC 60874-19-1 / 61754-13), key width ≤ 2.14 mm: "
+            "https://trigopi.com/wp-content/uploads/2024/10/FC_Connector_datasheet.pdf",
+            "adapter 15 square, 15 long with a 4 mm flange, nut Ø9.7: fc_adapter_drawing (sources.py)",
         ],
     ),
 }

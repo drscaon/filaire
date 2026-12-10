@@ -206,6 +206,32 @@ def add_cable(spec, cable, prefix: str = "", dt: float = DT):
         e = bodies[idx].add_body(name=f"{prefix}end_{side}", pos=list(lp), quat=_wxyz(lr))
         _inertial(e, body)
         add_hulls(spec, e, body.hulls, f"{prefix}end_{side}", 0.4)
+        for m in body.moving:  # a coupling nut, a sprung ferrule: a child body on its own joint
+            name = f"{prefix}end_{side}_{m.body.name.lower()}"
+            c = e.add_body(name=name, pos=[0, 0, 0])
+            kind = mujoco.mjtJoint.mjJNT_HINGE if m.kind == "revolute" else mujoco.mjtJoint.mjJNT_SLIDE
+            # the parts are light (a ferrule weighs 0.3 g): an armature keeps the spring's period
+            # and the part's own inertia above a few steps, as for the cable's joints
+            a, c_min = _armature(m.stiffness, dt)
+            a = max(a, (dt / 0.3) ** 2 * 1e3 * (1e-4 if m.kind == "revolute" else 1.0))
+            j = c.add_joint(
+                name=f"{name}_joint",
+                type=kind,
+                axis=[0, 0, 1],
+                stiffness=m.stiffness,
+                damping=max(m.damping, c_min),
+                armature=a,
+            )
+            j.frictionloss = m.friction
+            if m.limits is not None:
+                j.limited = mujoco.mjtLimited.mjLIMITED_TRUE
+                j.range = list(m.limits)
+            _inertial(c, m.body)
+            add_hulls(spec, c, m.body.hulls, name, 0.4)
+            for k in (1, 2, 3):
+                other = idx + (k if side == "a" else -k)
+                if 0 <= other < len(segs):
+                    spec.add_exclude(bodyname1=name, bodyname2=f"{prefix}seg{other}")
         for k in (1, 2, 3):
             other = idx + (k if side == "a" else -k)
             if 0 <= other < len(segs):
