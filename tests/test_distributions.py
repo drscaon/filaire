@@ -15,7 +15,7 @@ from scipy import stats
 
 from filaire import declared, generator
 from filaire.catalog import PRESETS, end_connector
-from filaire.connectors import CONNECTORS, opening_band, toleranced
+from filaire.connectors import CONNECTORS, drawn_mating, opening_band, toleranced
 from filaire.usd_export import drawn_values
 
 N = 1500
@@ -82,6 +82,8 @@ def test_drawn_as_declared(preset, monkeypatch):
         elif kind == "pick":
             items = declared.field(p, args[0])
             chi2(column(rows, name), {c: items.count(c) for c in dict.fromkeys(items)}, what)
+        elif kind == "extraction":  # the fixed receptacles: test_socket_extractions_drawn_as_declared
+            continue
         elif kind == "opening":
             if name == "opening_m":  # the fixed receptacles: test_socket_openings_drawn_as_declared
                 continue
@@ -158,6 +160,21 @@ def test_socket_openings_drawn_as_declared():
             assert lo - 1e-12 <= v.min() and v.max() <= hi + 1e-12, f"{key}: outside {lo} to {hi} mm"
             assert stats.kstest(v, stats.uniform(lo, hi - lo).cdf).pvalue > P_MIN, key
     assert generator.socket_openings(keys, 1, generator.Variations(clearance=False)) == {}
+
+
+def test_socket_extractions_drawn_as_declared():
+    """The fixed receptacles with both limits published draw their extraction force uniformly over
+    them; with the mating aspect off, the middle."""
+    keys = [k for k in CONNECTORS if drawn_mating(CONNECTORS[k])]
+    assert set(keys) == {"usb_c", "usb_a", "hdmi_a"}
+    draws = [generator.socket_extractions(keys, seed, generator.Variations()) for seed in range(N)]
+    for key in keys:
+        lo, hi = CONNECTORS[key].mating.extraction
+        v = np.array([d[key] for d in draws], float)
+        assert lo <= v.min() and v.max() <= hi, f"{key}: outside {lo} to {hi} N"
+        assert stats.kstest(v, stats.uniform(lo, hi - lo).cdf).pvalue > P_MIN, key
+    off = generator.socket_extractions(keys, 1, generator.Variations(mating=False))
+    assert off == {k: sum(CONNECTORS[k].mating.extraction) / 2 for k in keys}
 
 
 def test_documentation_is_the_declaration():

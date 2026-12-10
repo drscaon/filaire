@@ -44,6 +44,7 @@ none. A cable or socket without such a receptacle does not list the aspect.
 | `variation:end_a_opening_m` | clearance | uniform over the opening's published tolerance, width and height each ([Sources](sources.md)) | width and height of a receptacle on the cable whose opening is published with a tolerance |
 | `variation:end_b_opening_m` | clearance | uniform over the opening's published tolerance, width and height each ([Sources](sources.md)) | the same at end b (the `usb_c` extension) |
 | `variation:opening_m` | clearance | uniform over the opening's published tolerance, width and height each ([Sources](sources.md)) | the fixed receptacles of `sockets.usdc` (USB-C, USB-A ports) |
+| `variation:extraction_force_n` | mating | uniform over the receptacle's published extraction force, in N ([Sources](sources.md)) | the fixed receptacles of `sockets.usdc` whose extraction force is published with both limits (USB-C, USB-A, HDMI); also written as `filaire:extractionForce` |
 
 ### The presets' numbers
 

@@ -16,6 +16,10 @@
   `sockets.usdc` (and into the receptacle on a cable, when the family has
   one), at 0°, 90° and 180° about the insertion axis. It must go in fully at
   the angles its keying allows and be stopped at the others.
+- **extraction** (fixed receptacles with a drawn extraction force): the plug,
+  fully in, sits on a slide whose joint friction is the receptacle's
+  `filaire:extractionForce`; a pull rising by 2 N/s must not move it before
+  that force, and must draw it out within 5 % of it.
 """
 
 from __future__ import annotations
@@ -196,6 +200,53 @@ def insertion_check(plug, receptacle_hulls, depth: float, angle_deg: float, seco
     }
 
 
+def extraction_check(plug, receptacle_hulls, force: float, seconds: float = 5.0) -> dict:
+    """Pull a fully inserted plug out of its receptacle with a force rising to the drawn one in the
+    given seconds; the slide
+    out carries the receptacle's extraction force as joint friction (MuJoCo frictionloss): the plug
+    must stay in until the pull reaches it, and break free (10 mm/s) once it does (docs/physics.md)."""
+    rate = force / seconds
+    spec = mujoco.MjSpec()
+    spec.option.timestep = 1e-4
+    spec.option.gravity = [0, 0, 0]
+    add_hulls(spec, spec.worldbody, receptacle_hulls, "rec", 0.3, (0.8, 0.8, 0.8, 1))
+    b = spec.worldbody.add_body(name="plug", pos=[0, 0, 0])
+    j = b.add_joint(name="slide", type=mujoco.mjtJoint.mjJNT_SLIDE, axis=[0, 0, 1])
+    j.frictionloss = force
+    # a stiff, nearly hard friction constraint: MuJoCo's default one lets the plug creep out under
+    # a fraction of the force (docs/physics.md)
+    j.solref_friction = [2e-4, 1.0]
+    j.solimp_friction = [0.9999, 0.9999, 0.001, 0.5, 2.0]
+    b.explicitinertial = True
+    b.ipos = [0, 0, 0]
+    b.iquat = [1, 0, 0, 0]
+    b.mass = max(plug.mass, 1e-3)
+    b.inertia = list(np.maximum(plug.inertia, 1e-9))
+    add_hulls(spec, b, plug.hulls, "plug", 0.3)
+    act = spec.add_actuator(name="pull", target="slide", trntype=mujoco.mjtTrn.mjTRN_JOINT)
+    act.gaintype = mujoco.mjtGain.mjGAIN_FIXED
+    act.gainprm[0] = 1.0  # a force, in N, along +z: out of the receptacle is -z
+    model = spec.compile()
+    data = mujoco.MjData(model)
+    q = model.joint("slide").qposadr[0]
+    data.qpos[q] = -0.0003  # in, 0.3 mm short of the stop: no contact force to start with
+    released = None
+    for i in range(int(1.5 * force / rate / model.opt.timestep)):
+        pull = rate * i * model.opt.timestep
+        data.ctrl[0] = -pull
+        mujoco.mj_step(model, data)
+        if data.qvel[q] < -0.01:  # breaks free: out at 10 mm/s
+            released = pull
+            break
+    error = None if released is None else released / force - 1
+    return {
+        "force_n": round(force, 3),
+        "released_at_n": None if released is None else round(released, 3),
+        "error": None if error is None else round(error, 4),
+        "passed": error is not None and abs(error) <= 0.05,
+    }
+
+
 def twist_lock_check(
     plug, receptacle_hulls, depth: float, twist_deg: float, turn: bool = True, phase: float = 0.6
 ) -> dict:
@@ -353,9 +404,17 @@ def run_folder(
                     f"turned {t['turned']['turned_deg']}°, pulled with 5 N: {t['turned']['remaining']:.2f} "
                     f"still in (not turned: {t['not_turned']['remaining']:.2f})"
                 )
+        drawn = sock["attrs"].get("filaire:extractionForce")
+        if drawn:
+            e = extraction_check(plug, sock["hulls"], float(drawn))
+            res["extraction"] = e
+            log(
+                f"extraction {key:<19} {'pass' if e['passed'] else 'FAIL'}  drawn {e['force_n']} N, "
+                f"pulled out at {e['released_at_n']} N"
+            )
         report["insertion"][key] = res
         for mount, suite in res.items():
-            if mount.startswith("lock"):
+            if mount.startswith("lock") or mount == "extraction":
                 continue
             fr = ", ".join(f"{t['angle']}°: {t['fraction']:.2f}" for t in suite["trials"])
             log(

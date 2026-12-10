@@ -11,7 +11,7 @@ import numpy as np
 from .cable import Cable, build_cable
 from .catalog import PRESETS, end_connector
 from .centerline import LAYOUTS
-from .connectors import CONNECTORS, draw_opening, toleranced
+from .connectors import CONNECTORS, draw_extraction, draw_opening, drawn_mating, toleranced
 from .contract import ENGINES
 from .pack import write_pack
 
@@ -27,6 +27,7 @@ _STREAMS = {
     "density": 6,
     "leads": 7,
     "clearance": 8,
+    "mating": 9,
 }
 
 
@@ -41,6 +42,7 @@ class Variations:
     stiffness: bool = True  # Young's modulus drawn in the preset's range (off: middle)
     density: bool = True  # linear density drawn in the range (off: middle)
     clearance: bool = True  # receptacle openings drawn in their published tolerance (off: nominal)
+    mating: bool = True  # fixed receptacles' extraction force drawn in its published limits (off: middle)
 
 
 @dataclass
@@ -268,6 +270,18 @@ def socket_openings(keys: list[str], seed: int, var: Variations) -> dict:
     return out
 
 
+def socket_extractions(keys: list[str], seed: int, var: Variations) -> dict:
+    """The extraction force drawn for each fixed receptacle of a scene (N), uniform over its published
+    limits (the middle when the mating aspect is off); families without both limits are not drawn."""
+    out = {}
+    for i, key in enumerate(keys):
+        spec = CONNECTORS[key]
+        if drawn_mating(spec):
+            force = draw_extraction(spec, _rng(seed, SOCKET_INDEX + i, "mating"))  # always drawn: same stream
+            out[key] = force if var.mating else sum(spec.mating.extraction) / 2
+    return out
+
+
 def summarize(scene: Scene) -> dict:
     cs = scene.cables
     masses = np.array([c.mass + c.end_mass("a") + c.end_mass("b") for c in cs])
@@ -315,7 +329,18 @@ def write_outputs(
     files = [export_cables(out / f"filaire_{scene.preset_key}.usdc", scene, physics=physics)]
     if scene.connectors:
         openings = socket_openings(scene.connectors, scene.seed, scene.variations)
-        files.append(export_sockets(out / "sockets.usdc", scene.connectors, physics, scene.seed, openings))
+        extractions = socket_extractions(scene.connectors, scene.seed, scene.variations)
+        files.append(
+            export_sockets(
+                out / "sockets.usdc",
+                scene.connectors,
+                physics,
+                scene.seed,
+                openings,
+                extractions,
+                scene.variations.mating,
+            )
+        )
     for file in files:  # what only one engine reads: a layer over each file (physx.py, newton.py)
         for name, module in (("physx", physx), ("newton", newton)):
             if physics and name in engines:

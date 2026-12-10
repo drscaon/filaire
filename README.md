@@ -85,8 +85,10 @@ cord; imported from the OpenUSD files into Blender and rendered with Cycles.*
   (`UsdValidation`).
 - **Checks the assets in MuJoCo** (`filaire sim-test`), read back from the
   files: drop on the ground, cantilever sag against beam theory, coil
-  extension against spring theory, insertion at 0°, 90° and 180°, and a
-  bayonet's lock: pushed in, turned, then pulled.
+  extension against spring theory, insertion at 0°, 90° and 180°, a
+  bayonet's lock: pushed in, turned, then pulled, and unplugging at the
+  extraction force drawn for a USB-C, USB-A or HDMI port within its
+  datasheet's limits.
 - **A Blender add-on** (`filaire blender-addon`): rigid bodies and
   constraints set up on every USD import, and the same drop check in
   Blender (`filaire blender-test`).

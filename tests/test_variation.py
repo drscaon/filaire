@@ -60,6 +60,7 @@ def test_usb_c_receptacles_carry_their_drawn_opening(tmp_path):
         assert 8.32e-3 <= w <= 8.40e-3 and 2.52e-3 <= h <= 2.60e-3
     sockets = Usd.Stage.Open(str(folder / "sockets.usdc"))
     port = {prim.GetName(): variation(prim) for prim in asset_roots(sockets)}["usb_c"]
-    assert port["aspects"] == ["clearance"] and len(port["opening_m"]) == 2
+    assert port["aspects"] == ["clearance", "mating"] and len(port["opening_m"]) == 2
+    assert 8.0 <= port["extraction_force_n"] <= 20.0
     _, _, nominal = _drawn(tmp_path / "off", preset="usb_c", clearance=False)
     assert all("end_b_opening_m" not in d and "clearance" not in d["aspects"] for d in nominal.values())
