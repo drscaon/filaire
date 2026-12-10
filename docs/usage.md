@@ -55,6 +55,7 @@ other ends…).
 | | `balance_lead` | flat, 5 × 1.2 mm silicone, black and 4 red | balance plug 5-pin 2.5 mm (4S) | stripped, cut |
 | Lab | `bnc_coax` | round Ø4.95 mm (RG-58), stiff | BNC plug | BNC plug, BNC jack (extension), stripped |
 | Telephone | `coiled_handset` | coil Ø8.5 mm of Ø2.8 mm wire, straight 4–8 cm leads | RJ9 plug | RJ9 plug |
+| Fibre optics | `fiber_fc` | round Ø3 mm simplex, LSZH | FC/PC plug (articulated: nut and sprung ferrule) | FC/PC plug |
 
 Every cable also carries `cut` and `stripped` variants on both ends, and any
 other variant forced with `--end-a` / `--end-b`. Diameters and densities
@@ -63,7 +64,7 @@ was found, and are estimates otherwise; the moduli (10–300 MPa, drawn per
 cable) are estimates for every preset. Each value and its source:
 [Sources](sources.md).
 
-![The 24 presets, one cable each](https://raw.githubusercontent.com/drscaon/filaire/main/docs/images/presets.jpg)
+![The 25 presets, one cable each](https://raw.githubusercontent.com/drscaon/filaire/main/docs/images/presets.jpg)
 
 *Each preset with its usual ends (the first variant of each end), 40 cm
 long (shorter for the ribbon, the robot leads and the jumper wire; 25 cm of coil for the
