@@ -62,7 +62,8 @@ USD shapes (capsules, boxes and convex hulls rebuilt from the file), sets
 mass, friction and small collision margins, turns the cable joints into
 Generic Spring constraints with the USD drives' stiffness and damping
 (translations locked; a coiled cord's axial spring kept) and the connectors'
-fixed joints into Fixed constraints, and runs the rigid body world at 4000
+fixed joints into Fixed constraints, revolute and prismatic joints (an FC plug's nut and
+ferrule) into Generic Spring constraints free on their one axis, with its limits and drive, and runs the rigid body world at 4000
 substeps per second for the light segments. The same file runs as a script
 (`blender -b -P filaire_physics.py -- file.usdc`) without installing.
 
