@@ -25,8 +25,8 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
+from . import articulated
 from . import centerline as cl
-from . import fc, threads
 from . import geometry2d as g2
 from .catalog import POISSON, PRESETS, end_connector
 from .connectors import (
@@ -129,10 +129,10 @@ class End:
     com: np.ndarray = field(default_factory=lambda: np.zeros(3))
     inertia: np.ndarray = field(default_factory=lambda: np.zeros((3, 3)))
     opening: tuple | None = None  # a receptacle's opening drawn for it (mm), None: nominal
-    # parts that move on joints of their own (fc.MovingPart: a coupling nut, a sprung ferrule),
+    # parts that move on joints of their own (moving.MovingPart: a coupling nut, a sprung ferrule),
     # in the end's frame at rest; the Body above is the part the cable holds
     moving: list = field(default_factory=list)
-    drawn: dict = field(default_factory=dict)  # what was drawn for an articulated plug (fc.py)
+    drawn: dict = field(default_factory=dict)  # what was drawn for an articulated plug (articulated.py)
 
 
 @dataclass
@@ -170,7 +170,7 @@ class Cable:
     stripes: tuple | None = None  # jacket colour of each wire, across the width (flat, figure-8)
     # {"a" | "b": (width, height) mm}: the opening drawn for an end's receptacle on the cable
     openings: dict = field(default_factory=dict)
-    # {"a" | "b": {name: value}}: what was drawn for an end's articulated plug (fc.py)
+    # {"a" | "b": {name: value}}: what was drawn for an end's articulated plug (articulated.py)
     articulations: dict = field(default_factory=dict)
 
     def jacket_pieces(self, mesh: TriMesh) -> list[tuple[TriMesh, str]]:
@@ -275,12 +275,12 @@ def connector_end(
     """Geometry of a connector variant in its own frame (origin on the mating plane).
 
     opening: a receptacle's opening (mm, width and height), drawn for it; None: the nominal one.
-    articulation: for an articulated plug, what was drawn for it (fc.py: spring_force N,
+    articulation: for an articulated plug, what was drawn for it (articulated.py: spring_force N,
     nut_clearance m); None: the middle of each range."""
     key, role = end_connector(variant)
     spec = with_opening(CONNECTORS[key], opening if role == "inline" else None)
-    if spec.articulated == "fc" and role == "plug":
-        return _fc_end(variant, key, cable_color, articulation)
+    if spec.articulated and role == "plug":
+        return _articulated_end(variant, key, spec.articulated, cable_color, articulation)
     parts = plug_parts(spec) if role == "plug" else receptacle_parts(spec, "inline")
     # visuals by colour and look (metal, plastic, clear); the colliders below come from `parts`
     looks = plug_looks(spec) if role == "plug" else receptacle_looks(spec, "inline")
@@ -305,15 +305,9 @@ def connector_end(
     )
 
 
-def fc_nominal() -> dict:
-    """The middle of what is drawn for an FC plug: spring force (N), nut thread clearance (m)."""
-    lo, hi = threads.clearance_range("internal", fc.PITCH, fc.MAJOR)
-    return {"spring_force": sum(fc.SPRING_FORCE) / 2, "nut_clearance": (lo + hi) / 2}
-
-
-def _fc_end(variant: str, key: str, cable_color: str, articulation: dict | None) -> End:
-    drawn = dict(articulation or fc_nominal())
-    parts = fc.plug(cable_color, drawn["spring_force"], drawn["nut_clearance"])
+def _articulated_end(variant: str, key: str, kind: str, cable_color: str, articulation: dict | None) -> End:
+    drawn = dict(articulation or articulated.nominal(kind))
+    parts = articulated.plug(kind, cable_color, drawn)
     visuals, hulls, mass, com, inertia = parts["frame"]
     return End(
         variant,

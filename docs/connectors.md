@@ -56,6 +56,7 @@ colliders, masses and insertion results do not depend on them.
 | `bal5` | balance plug 5-pin 2.5 mm | **female** | | balance header (charger, BMS) | keyed | 6 mm |
 | `bnc` | BNC plug, 50 Ω | male | BNC jack | BNC jack (panel) | reversible, **bayonet: quarter turn to lock** | 11.5 mm |
 | `fc` | FC/PC plug (fibre), **articulated** | male | | FC adapter (device) | keyed, **screwed on by its nut** | 2 mm |
+| `lc` | LC/PC plug (fibre), **articulated** | male | | LC adapter (device) | keyed, **latching** | 6.5 mm |
 
 **Gender and role are kept apart.** *Gender* is the contact gender of the
 standard; *role* is geometric: the plug enters, the receptacle receives. An
@@ -99,8 +100,8 @@ length, servo, jumper, battery and balance housings, BNC studs and slots,
 inner cavities, overmolds) are **approximate** and marked so in
 [`connectors.py`](https://github.com/drscaon/filaire/blob/main/src/filaire/connectors.py), each with its sources. The
 standards themselves were not consulted. Connectors are simplified: no
-latches that move, no contacts inside the holes, no logos; only the FC plug
-has threads and moving parts (below).
+latches that move, no contacts inside the holes, no logos; only the FC and
+LC plugs have threads, latches and moving parts (below).
 Families that come from one maker's product line are given generic names
 (battery plug, balance plug, jumper wire), with their geometry drawn from
 public dimensions.
@@ -143,3 +144,34 @@ and boot, the nut's length, the adapter's bore, keyway, sleeve and flange, the
 device face. The ferrule meets a rigid ferrule on the other side (the other
 plug's spring is not modelled), and the key's fit in the keyway is the
 geometry's, with no published play.
+
+## Articulated connectors: the LC plug
+
+The LC fibre plug (IEC 61754-20) latches instead of screwing:
+
+- **housing** (the body): 4.5 mm square, what the cable holds, with the boot;
+- **latch** (`Latch`, `UsdPhysics.RevoluteJoint` about the housing's X axis
+  through its hinge, near the housing's front; an angular drive, target 0, as
+  its torsion spring): a lever whose lug has a ramp in front and a back face
+  that leans back at its top, so that a pull lifts the lug into the window
+  instead of pushing it out;
+- **ferrule** (`Ferrule`, `UsdPhysics.PrismaticJoint` along +Z, a linear drive
+  as its spring): Ø1.25; the latched position is where its spring gives the
+  force drawn for it, 5.0 to 6.0 N (the standard's range when mated).
+
+The fixed receptacle is an LC adapter in a device face: a square bore with room
+above the housing for the latch, a window in its ceiling where the lug's back
+face rests when the plug is latched (the mate frame's origin is then on the
+adapter's front face), a stop 0.7 mm further in, the sleeve's end and the other
+side's ferrule at the optical plane.
+
+`filaire sim-test` pushes the plug in with a force rising to 15 N, lets go in
+0.3 s (the spring pushes it back until the lug holds), pulls with up to 20 N
+without pressing the latch, then presses it (30 mN·m on its hinge) and pulls
+3 N: the plug must be latched within 0.2 mm, its spring within 5 % of the drawn
+force, held within 0.5 mm, then out ([Physics](physics.md)).
+
+Approximate, and marked so in `connectors.py`: the housing, the boot, the
+latch's geometry and torsion spring, the ferrule spring's rate and travel, and
+the adapter. The interface standard's figure that places the latch was not
+available; only its ferrule's diameter and force are from a source.

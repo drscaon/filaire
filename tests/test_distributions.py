@@ -13,7 +13,7 @@ import numpy as np
 import pytest
 from scipy import stats
 
-from filaire import declared, fc, generator, threads
+from filaire import articulated, declared, fc, generator, threads
 from filaire.catalog import PRESETS, end_connector
 from filaire.connectors import CONNECTORS, drawn_mating, opening_band, toleranced
 from filaire.usd_export import drawn_values
@@ -89,17 +89,22 @@ def test_drawn_as_declared(preset, monkeypatch):
                 continue
             end = name[4]
             key = "spring_force" if kind == "spring" else "nut_clearance"
-            values = np.array([r["articulations"][end][key] for r in rows if end in r["articulations"]])
+            values = np.array(
+                [r["articulations"][end][key] for r in rows if key in r["articulations"].get(end, {})]
+            )
             variants = generator.end_variants(preset, end)
-            articulated = any(k and CONNECTORS[k].articulated for k, _ in map(end_connector, variants))
-            if not articulated:
-                assert not len(values), f"{what}: drawn, but no articulated plug"
+            kinds = {CONNECTORS[k].articulated for k, _ in map(end_connector, variants) if k} - {""}
+            if kind == "thread":
+                kinds &= articulated.THREADED
+            if not kinds:
+                assert not len(values), f"{what}: drawn, but no articulated plug that draws it"
                 continue
             assert len(values) == len(rows), f"{what}: not drawn for every cable"
+            (family,) = kinds
             if kind == "spring":
-                lo, hi = fc.SPRING_FORCE
+                lo, hi = articulated.spring_range(family)
             else:
-                lo, hi = threads.clearance_range(args[0], fc.PITCH, fc.MAJOR)
+                lo, hi = articulated.thread_range(family, args[0])
             assert lo - 1e-12 <= values.min() and values.max() <= hi + 1e-12, f"{what}: outside {lo} to {hi}"
             assert stats.kstest(values, stats.uniform(lo, hi - lo).cdf).pvalue > P_MIN, what
         elif kind == "opening":
@@ -162,7 +167,8 @@ def test_recorded_is_drawn(preset, monkeypatch):
     assert {k for k in recorded if k.endswith("_opening_m")} == {f"end_{e}_opening_m" for e in kw["openings"]}
     for end, drawn_here in kw["articulations"].items():  # an articulated plug: its spring and its nut
         assert recorded[f"end_{end}_spring_force_n"] == pytest.approx(drawn_here["spring_force"])
-        assert recorded[f"end_{end}_thread_clearance_m"] == pytest.approx(drawn_here["nut_clearance"])
+        if "nut_clearance" in drawn_here:
+            assert recorded[f"end_{end}_thread_clearance_m"] == pytest.approx(drawn_here["nut_clearance"])
     if "coil_leads_m" in recorded:  # rounded to whole segments when built
         seg = cable.segments[0].length
         for got, want in zip(recorded["coil_leads_m"], kw["coil_leads"], strict=True):
@@ -202,13 +208,13 @@ def test_socket_threads_drawn_as_declared():
     """An articulated fixed receptacle (the FC adapter) draws its barrel's thread clearance uniformly
     over the 6g band; with the clearance aspect off, the middle."""
     keys = [k for k in CONNECTORS if CONNECTORS[k].articulated]
-    assert keys == ["fc"]
+    assert keys == ["fc", "lc"]
     lo, hi = threads.clearance_range("external", fc.PITCH, fc.MAJOR)
     v = np.array([generator.socket_threads(keys, seed, generator.Variations())["fc"] for seed in range(N)])
     assert lo <= v.min() and v.max() <= hi
     assert stats.kstest(v, stats.uniform(lo, hi - lo).cdf).pvalue > P_MIN
     off = generator.socket_threads(keys, 1, generator.Variations(clearance=False))
-    assert off == {"fc": pytest.approx((lo + hi) / 2)}
+    assert off == {"fc": pytest.approx((lo + hi) / 2)}  # the LC adapter has no thread
 
 
 def test_documentation_is_the_declaration():

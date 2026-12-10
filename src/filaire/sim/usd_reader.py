@@ -58,10 +58,12 @@ class MovingJoint:
 
     body: Body
     kind: str  # revolute | prismatic
-    limits: tuple | None  # (lower, upper), m for a prismatic joint
+    limits: tuple | None  # (lower, upper): m (prismatic) or rad (revolute)
     stiffness: float  # SI: N/m or N m/rad
     damping: float
     attrs: dict = field(default_factory=dict)
+    axis: tuple = (0.0, 0.0, 1.0)  # in the end Body's frame
+    anchor: tuple = (0.0, 0.0, 0.0)  # a point of the axis, m, in the end Body's frame
 
     @property
     def friction(self) -> float:
@@ -184,6 +186,10 @@ def _moving(end_prim, body_prim, cache) -> list:
         part = end_prim.GetStage().GetPrimAtPath(j.GetBody1Rel().GetTargets()[0])
         lo, hi = j.GetLowerLimitAttr().Get(), j.GetUpperLimitAttr().Get()
         limits = None if lo is None or hi is None or not math.isfinite(lo) else (float(lo), float(hi))
+        if limits is not None and kind == "revolute":  # UsdPhysics: degrees
+            limits = (limits[0] * DEG, limits[1] * DEG)
+        axis = {"X": (1.0, 0.0, 0.0), "Y": (0.0, 1.0, 0.0), "Z": (0.0, 0.0, 1.0)}[str(j.GetAxisAttr().Get())]
+        anchor = tuple(float(v) for v in j.GetLocalPos0Attr().Get())
         attrs = {a.GetName(): a.Get() for a in jp.GetAttributes() if a.GetName().startswith("filaire:")}
         b = _body(part, cache)
         b.mate_hulls = [
@@ -198,6 +204,8 @@ def _moving(end_prim, body_prim, cache) -> list:
                 float(attrs.get("filaire:jointStiffness", 0.0)),
                 float(attrs.get("filaire:jointDamping", 0.0)),
                 attrs,
+                axis,
+                anchor,
             )
         )
     return out
