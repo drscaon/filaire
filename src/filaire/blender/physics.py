@@ -332,7 +332,8 @@ def setup_physics(stage, prim_map=None, scene=None):
         vis["usd_center_of_mass"] = list(ma.GetCenterOfMassAttr().Get() or (0, 0, 0))
         out[b.GetPath()] = vis
 
-    # colliders outside any body (the ground): passive
+    # colliders outside any body (the ground, a fixed receptacle): passive
+    static_of = {}
     for p in stage.Traverse():
         if p.HasAPI(UsdPhysics.CollisionAPI) and owner(p) is None and p.GetPath() not in body_set:
             V, F = _collider_geometry(p, Matrix.Identity(4))
@@ -343,6 +344,7 @@ def setup_physics(stage, prim_map=None, scene=None):
             rb.collision_shape = "BOX" if p.IsA(UsdGeom.Cube) else "CONVEX_HULL"
             rb.friction = _friction(p)
             o.hide_render, o.display_type = True, "WIRE"
+            static_of[str(p.GetPath())] = o
 
     # joints -> constraints
     rad = 180.0 / math.pi  # USD angular drives are per degree, Blender's springs per radian
@@ -354,6 +356,8 @@ def setup_physics(stage, prim_map=None, scene=None):
         o0, o1 = (out.get(b0[0]) if b0 else None), (out.get(b1[0]) if b1 else None)
         if o1 is None:
             continue
+        if o0 is None and b0:  # a static body0 (an SC adapter, its arms on it): one of its colliders
+            o0 = next((o for path, o in static_of.items() if path.startswith(str(b0[0]) + "/")), None)
         W0 = world(stage.GetPrimAtPath(b0[0])) if b0 else C.copy()
         frame = (
             W0

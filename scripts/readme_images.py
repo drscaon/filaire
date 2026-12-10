@@ -62,6 +62,7 @@ PLUG_CABLE = {
     "bnc": "bnc_coax",
     "fc": "fiber_fc",
     "lc": "fiber_lc",
+    "sc": "fiber_sc",
 }
 # how each preset is shown: length (m), layout
 SHOW = {

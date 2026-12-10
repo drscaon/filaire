@@ -364,24 +364,25 @@ def _end_variant(
     j.CreateLocalPos1Attr(Gf.Vec3f(0, 0, 0))
     j.CreateLocalRot1Attr(Gf.Quatf(1, 0, 0, 0))
     for part in end.moving:
-        _moving_part(stage, looks, base, bp.GetPath(), end, part, mats)
+        _moving_part(stage, looks, base, bp.GetPath(), end.rotation, end.origin, part, mats["connector"])
 
 
-def _moving_part(stage, looks, base: str, body_path, end, part, mats) -> None:
+def _moving_part(stage, looks, base: str, body_path, rotation, origin, part, physics_mat) -> None:
     """A moving part of an end (moving.MovingPart): a rigid body beside the end's Body, placed like it,
     on a revolute or prismatic joint about or along one axis of the Body's frame (+Z: its mate
     frame's axis; X: a latch's hinge), through the part's anchor. A revolute joint's limits are
-    written in degrees, as UsdPhysics asks."""
+    written in degrees, as UsdPhysics asks. A fixed receptacle's moving part (an SC adapter's latch
+    arm) is jointed the same way to the receptacle itself, a static prim (body0 not a rigid body)."""
     path = f"{base}/{part.name}"
     x = UsdGeom.Xform.Define(stage, path)
-    _xform(x, end.rotation, end.origin)
+    _xform(x, rotation, origin)
     _visual(
         stage, looks, f"{path}/Visual", [(m, c, *LOOKS.get(k, LOOKS["plastic"])) for m, c, k in part.visuals]
     )
     p = x.GetPrim()
     UsdPhysics.RigidBodyAPI.Apply(p)
     _mass(p, part.mass, part.com, part.inertia)
-    _collision_hulls(stage, f"{path}/Collision", part.hulls, mats["connector"])
+    _collision_hulls(stage, f"{path}/Collision", part.hulls, physics_mat)
     jpath = f"{base}/{part.name}Joint"
     if part.joint == "revolute":
         j = UsdPhysics.RevoluteJoint.Define(stage, jpath)
@@ -703,7 +704,7 @@ def _articulated_socket(
     stage, sp, key, spec, R, origin, path, seed, clearance, clearance_drawn, physics
 ) -> None:
     """The fixed receptacle of an articulated family (articulated.socket): an FC adapter with its
-    thread clearance drawn or the middle one, an LC adapter."""
+    thread clearance drawn or the middle one, an LC adapter, an SC adapter with its latch arms."""
     drawn = clearance is not None and clearance_drawn
     a = articulated.socket(spec.articulated, clearance)
     x = UsdGeom.Xform.Define(stage, sp)
@@ -719,6 +720,11 @@ def _articulated_socket(
     if physics:
         mat = _physics_material(stage, sp, "connector", CONNECTOR_FRICTION, CONNECTOR_RESTITUTION)
         _collision_hulls(stage, f"{sp}/Collision", a["hulls"], mat)
+        for part in a["moving"]:  # the SC adapter's latch arms, jointed to the receptacle
+            _moving_part(stage, looks, sp, x.GetPrim().GetPath(), np.eye(3), np.zeros(3), part, mat)
+    else:
+        for part in a["moving"]:
+            _visual(stage, looks, f"{sp}/{part.name}/Visual", [(m, c, *LOOKS[k]) for m, c, k in part.visuals])
     _attr(x.GetPrim(), "filaire:mass", _F.Float, float(a["mass"]))
     _attr(x.GetPrim(), "filaire:geometricKeying", _F.Token, keying_of(spec))
     _attr(x.GetPrim(), "filaire:articulated", _F.Token, spec.articulated)

@@ -57,6 +57,7 @@ colliders, masses and insertion results do not depend on them.
 | `bnc` | BNC plug, 50 Ω | male | BNC jack | BNC jack (panel) | reversible, **bayonet: quarter turn to lock** | 11.5 mm |
 | `fc` | FC/PC plug (fibre), **articulated** | male | | FC adapter (device) | keyed, **screwed on by its nut** | 2 mm |
 | `lc` | LC/PC plug (fibre), **articulated** | male | | LC adapter (device) | keyed, **latching** | 6.5 mm |
+| `sc` | SC/PC plug (fibre), **articulated** | male | | SC adapter (device), **with latch arms** | keyed, **push-pull** | 8 mm |
 
 **Gender and role are kept apart.** *Gender* is the contact gender of the
 standard; *role* is geometric: the plug enters, the receptacle receives. An
@@ -100,8 +101,8 @@ length, servo, jumper, battery and balance housings, BNC studs and slots,
 inner cavities, overmolds) are **approximate** and marked so in
 [`connectors.py`](https://github.com/drscaon/filaire/blob/main/src/filaire/connectors.py), each with its sources. The
 standards themselves were not consulted. Connectors are simplified: no
-latches that move, no contacts inside the holes, no logos; only the FC and
-LC plugs have threads, latches and moving parts (below).
+latches that move, no contacts inside the holes, no logos; only the FC, LC
+and SC connectors have threads, latches and moving parts (below).
 Families that come from one maker's product line are given generic names
 (battery plug, balance plug, jumper wire), with their geometry drawn from
 public dimensions.
@@ -175,3 +176,34 @@ Approximate, and marked so in `connectors.py`: the housing, the boot, the
 latch's geometry and torsion spring, the ferrule spring's rate and travel, and
 the adapter. The interface standard's figure that places the latch was not
 available; only its ferrule's diameter and force are from a source.
+
+## Articulated connectors: the SC plug and adapter
+
+The SC fibre connector (IEC 61754-4) is push-pull, and its latches are in the
+adapter:
+
+- **inner housing** (the body): 5.4 mm square, what the cable holds; a recess
+  in each side whose front wall is the catch, leaning back 25° toward the
+  outside so that a pull on the cable draws the hooks in, not out;
+- **grip** (`Grip`, `UsdPhysics.PrismaticJoint` along +Z, 1.8 mm between two
+  stops, no spring): the outer housing, 7.4 × 9.0 mm with its key; a slot in
+  each side for a hook, and two small bars across each slot's front;
+- **ferrule** (`Ferrule`, prismatic, a linear drive as its spring): Ø2.5; mated,
+  its force is drawn in 7.8 to 11.8 N (the standard's range);
+- **latch arms** of the adapter (`Latch_R`, `Latch_L`,
+  `UsdPhysics.RevoluteJoint` about Y at their deep end, jointed to the static
+  receptacle; an angular drive as each one's torsion spring): pushed in, the
+  inner housing's chamfer spreads them and their hooks drop into the recesses;
+  pulled by the grip, the grip slides back first and its bars lift the hooks by
+  their ears, so the plug comes out.
+
+`filaire sim-test` pushes the grip in (up to 20 N), lets go in 0.3 s, pulls the
+inner housing with up to 20 N, then pulls the grip with up to 15 N: the plug
+must be latched within 0.2 mm, its spring within 10 % of the drawn force (the
+plug settles a few hundredths of a millimetre back on the undercut catches,
+and the contacts are compliant), held within 0.5 mm, then out by the grip
+([Physics](physics.md)).
+
+Approximate, and marked so in `connectors.py`: the housings, the grip, the
+latch arms and their springs, the ferrule spring's rate and travel, and the
+adapter; only the ferrule's diameter and force are from a source.

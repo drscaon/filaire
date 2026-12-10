@@ -85,6 +85,7 @@ generator's objects) and runs, on CPU:
 | extraction | receptacles with a drawn extraction force: the plug, fully in, on a slide with that force as joint friction, pulled with a force rising to it in 5 s | breaks free (10 mm/s) within 5 % of the drawn force |
 | lock | bayonets: pushed fully in, turned by the locking angle (0.05 N·m max), then pulled back with 5 N; and pulled without the turn | turned, stays more than 90 % in; not turned, comes out |
 | latch | articulated plugs (LC): the housing on a free slide, its latch and ferrule read from the file; pushed in (force rising to 15 N), let go in 0.3 s, pulled with up to 20 N, then the latch pressed (30 mN·m) and pulled with 3 N; stiff contacts (0.5 ms) | latched within 0.2 mm of the mated position, the ferrule's spring within 5 % of the drawn force, held within 0.5 mm at 20 N, out once pressed |
+| push-pull | articulated push-pull plugs (SC): the inner housing on a free slide, its grip and ferrule and the adapter's two latch arms read from the files; the grip pushed in (up to 20 N), let go in 0.3 s, the housing pulled with up to 20 N, then the grip pulled with up to 15 N | latched within 0.2 mm, the ferrule's spring within 10 % of the drawn force, held within 0.5 mm, out by the grip |
 | screw | articulated plugs (FC): the body on a slide ending at the mated position, the nut turned by a hand (a speed servo, 1.5 turn/s then 0.25 turn/s over the last 0.3 mm, torque capped at 0.05 N·m) while 1 N pushes; then the same torque the other way while 1 N pulls; stiff contacts (0.5 ms) | seats, the ferrule's spring within 5 % of the force drawn for it, comes off |
 
 For speed, the drop test simulates the cable with at most 60 links (groups
@@ -108,7 +109,9 @@ contacts' compliance), within the check's 5 %.
 The latch check lets go of the plug over 0.3 s, as a hand does: released at
 once, the compressed spring throws the 0.7 g plug back at over 1 m/s and the
 lug skips the window. MuJoCo's `MjSpec` reads a hinge's range in degrees, the
-file in radians (as SI), so the checks convert it.
+file in radians (as SI), so the checks convert it. In the checks, a sprung
+latch's hinge gets an armature of 1e-8 kg·m²: an arm of a few tens of
+milligrams otherwise chatters under the stiff contacts and lets its hook slip.
 
 ![Six cables dropped onto a steel frame, simulated in MuJoCo](https://raw.githubusercontent.com/drscaon/filaire/main/docs/images/drop.gif)
 
@@ -155,7 +158,8 @@ from the OpenUSD file, rendered in Blender:
 | `ribbon_idc` | 52 | 0.00011–0.00017 | 24–26 | 3/3 (0.004 m/s, 0.00 mm) | sag −0.8 % | IDC ✓ |
 | `coiled_handset` | 66 | (coil) | 108–114 | 3/3 (0.001 m/s, 0.00 mm) | sag −0.8 % | RJ9 ✓ |
 | `fiber_fc` | 222 | 0.00016–0.00028 | 20 | 2/2 (0.005 m/s, 0.01 mm) | sag −0.8 % | FC screwed on in 3.9 turns, spring −3.2 %, off ✓ |
-| `fiber_lc` | 250 | 0.000031–0.000055 | 5.7–5.9 | 3/3 (0.003 m/s, 0.02 mm) | sag −0.8 % | LC latched at 0.014 mm, spring −2.5 %, held at 20 N, released ✓ |
+| `fiber_lc` | 250 | 0.000031–0.000055 | 5.7–5.9 | 3/3 (0.003 m/s, 0.02 mm) | sag −0.8 % | LC latched at 0.042 mm, spring +0.1 %, held at 20 N, released ✓ |
+| `fiber_sc` | 222 | 0.00016–0.00028 | 14.6–14.7 | 3/3 (0.004 m/s, 0.02 mm) | sag −0.8 % | SC latched at −0.032 mm by 2 arms, spring −7.0 %, held at 20 N, out by the grip ✓ |
 
 Every keyed connector was stopped at 90° and 180° (at most 12 % of its
 depth, the IDC socket's flat face entering a little before its key meets the

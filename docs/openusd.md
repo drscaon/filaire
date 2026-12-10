@@ -25,7 +25,7 @@ Z up, metres, kilograms, `/World` the default prim.
         /Collision/hull_00 …     convex parts (MeshCollisionAPI convexHull, purpose guide)
         /MateFrame               origin on the mating plane, +Z = insertion direction
       /Attach                    PhysicsFixedJoint to the end segment
-      /Nut, /Latch, /Ferrule     an articulated plug's (FC, LC) moving parts: rigid bodies placed like
+      /Nut, /Latch, /Grip, /Ferrule  an articulated plug's (FC, LC, SC) moving parts: rigid bodies placed like
                                  the Body, each with its Visual and Collision
       /NutJoint                  PhysicsRevoluteJoint about the Body's +Z (angular drive: damping only),
                                  filaire:jointFriction, filaire:threadPitch, filaire:threadClearance
@@ -36,6 +36,12 @@ Z up, metres, kilograms, `/World` the default prim.
   /Ground                        the shared ground: a collision box, its top face at z = 0
   /GroundMaterial                its physics material
 ```
+
+A fixed receptacle with moving parts (the SC adapter) holds them beside its
+static colliders: `/World/Sockets/sc/Latch_R` and `Latch_L`, rigid bodies placed
+like the receptacle, each on a `PhysicsRevoluteJoint` (`Latch_RJoint`,
+`Latch_LJoint`) whose body0 is the receptacle itself, a static prim, about Y at
+the arm's deep end, its limits in degrees and an angular drive as its spring.
 
 A cable's materials, and a socket's, are inside it, so an asset referenced
 alone into another stage keeps its looks and its friction (contract,
