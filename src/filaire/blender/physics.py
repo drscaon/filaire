@@ -14,7 +14,9 @@ add-on, extended to Filaire's cable joints):
   * colliders outside any body (the ground) -> passive;
   * the joints between segments (translations locked, rotX/rotY/rotZ drives) -> Generic Spring
     constraints with the drives' stiffness and damping; a coiled cord's free transX with its axial
-    spring; fixed joints (a connector on its end segment) -> Fixed constraints. Bullet takes a
+    spring; fixed joints (a connector on its end segment) -> Fixed constraints; revolute and
+    prismatic joints (an FC plug's nut and ferrule) -> Generic Spring constraints with every other
+    axis locked, their limits and their drive (the ferrule's spring). Bullet takes a
     spring's rest position from the first frame, so in Blender a cable keeps the shape it was
     generated in (coiled, slack) as its rest shape, where MuJoCo and the file say straight;
   * the rigid body world: small collision margins and enough substeps for light segments.
@@ -371,7 +373,39 @@ def setup_physics(stage, prim_map=None, scene=None):
         if fixed:  # a connector can weigh as much as 30 cm of cable: hold it firmly
             c.use_override_solver_iterations = True
             c.solver_iterations = FIXED_ITERATIONS
-        if not fixed:
+        # a revolute or prismatic joint (a connector's nut or ferrule) leaves one degree of freedom:
+        # about or along its axis, with its limits and its drive ("angular" or "linear")
+        single = None
+        if jp.IsA(UsdPhysics.RevoluteJoint) or jp.IsA(UsdPhysics.PrismaticJoint):
+            rev = jp.IsA(UsdPhysics.RevoluteJoint)
+            sj = UsdPhysics.RevoluteJoint(jp) if rev else UsdPhysics.PrismaticJoint(jp)
+            axis = str(sj.GetAxisAttr().Get() or "X").lower()
+            lo, hi = sj.GetLowerLimitAttr().Get(), sj.GetUpperLimitAttr().Get()
+            bounded = lo is not None and hi is not None and math.isfinite(lo) and math.isfinite(hi)
+            limits = (lo, hi) if bounded else None
+            drive = _drive(UsdPhysics, jp, "angular" if rev else "linear")
+            single = ("ang" if rev else "lin", axis, limits, drive)
+        if not fixed and single is not None:
+            kind1, a1, limits, drive = single
+            c.spring_type = "SPRING2"
+            for kind, a in [(k, x) for k in ("lin", "ang") for x in "xyz"]:
+                setattr(c, f"use_limit_{kind}_{a}", True)
+                lo, hi = (0.0, 0.0)
+                if (kind, a) == (kind1, a1):
+                    if limits is None:
+                        setattr(c, f"use_limit_{kind}_{a}", False)
+                        continue
+                    lo, hi = (limits[0] / rad, limits[1] / rad) if kind == "ang" else limits  # USD: degrees
+                setattr(c, f"limit_{kind}_{a}_lower", lo)
+                setattr(c, f"limit_{kind}_{a}_upper", hi)
+            if drive is not None:
+                k, d = drive
+                scale = rad if kind1 == "ang" else 1.0
+                suffix = a1 if kind1 == "lin" else f"ang_{a1}"
+                setattr(c, f"use_spring_{suffix}", True)
+                setattr(c, f"spring_stiffness_{suffix}", k * scale)
+                setattr(c, f"spring_damping_{suffix}", d * scale)
+        elif not fixed:
             c.spring_type = "SPRING2"
             for dof, kind, a in (
                 ("transX", "lin", "x"),
