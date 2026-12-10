@@ -6,6 +6,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Mating forces of the fixed receptacles (`sockets.usdc`), from datasheets (docs/sources.md): USB-C insertion 5 to 20 N, extraction 8 to 20 N; USB-A insertion 35 N max, extraction 10 to 35 N; HDMI A insertion 44.1 N max, extraction 9.8 to 38.2 N; RJ45 insertion 22 N max, extraction 9.8 N max with the latch pressed, 89 N min latched; C13 released from a C14 gauge at 50 N max. Written as `filaire:insertionForceMin/Max`, `filaire:extractionForceMin/Max` and `filaire:latchedExtractionForceMin`. Where both extraction limits are published (USB-C, USB-A, HDMI), each receptacle draws its extraction force uniformly between them (`filaire:extractionForce`, aspect `mating`, `--no-vary mating` for the middle). New MuJoCo check `extraction`: the plug, fully in, on a slide with that force as joint friction, breaks free within 5 % of it; docs/physics.md gives the MuJoCo settings.
+
 ## [0.9.0b1] - 2026-12-08 (beta)
 
 ### Changed

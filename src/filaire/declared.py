@@ -9,7 +9,8 @@ Every drawn value of a cable follows one rule, applied to its preset's own numbe
 * ("uniform", field, scale): uniform between the two numbers of the preset's field, times scale;
 * ("tolerance",): the nominal length times 1 + tolerance × e, e a normal draw kept within ±2.5;
 * ("opening",): a receptacle's opening, width and height each uniform over the tolerance its source
-  publishes (connectors.py, docs/sources.md), not a preset's field.
+  publishes (connectors.py, docs/sources.md), not a preset's field;
+* ("extraction",): a fixed receptacle's extraction force, uniform over the limits its source publishes.
 
 Each row is (column, aspect, rule, note); a dotted field is a field of a field (ends.a).
 """
@@ -48,6 +49,13 @@ DECLARED = [
     ),
     ("end_b_opening_m", "clearance", ("opening",), "the same at end b (the `usb_c` extension)"),
     ("opening_m", "clearance", ("opening",), "the fixed receptacles of `sockets.usdc` (USB-C, USB-A ports)"),
+    (
+        "extraction_force_n",
+        "mating",
+        ("extraction",),
+        "the fixed receptacles of `sockets.usdc` whose extraction force is published with both limits "
+        "(USB-C, USB-A, HDMI); also written as `filaire:extractionForce`",
+    ),
 ]
 
 
@@ -73,6 +81,8 @@ def rule_text(rule) -> str:
         return f"nominal × (1 + `tolerance` × e), e normal, kept within ±{CLIP:g}"
     if kind == "opening":
         return "uniform over the opening's published tolerance, width and height each ([Sources](sources.md))"
+    if kind == "extraction":
+        return "uniform over the receptacle's published extraction force, in N ([Sources](sources.md))"
     raise ValueError(f"unknown rule {kind!r}")
 
 

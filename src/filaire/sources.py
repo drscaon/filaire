@@ -268,6 +268,35 @@ SOURCES = {
         note="measured on photographs of handset cords: close-wound, about 8 to 9 mm across, 4 to 8 cm of "
         "straight cord at each end",
     ),
+    "usb_c_mating": Source(
+        "datasheet",
+        "USB Type-C receptacle and plug mating forces, per EIA-364-13 at 12.5 mm/min: insertion 5 to 20 N; "
+        "extraction 8 to 20 N after five cycles, 6 to 20 N after the specified cycles",
+        ("https://www.mouser.lt/pdfDocs/susb013.pdf",),
+    ),
+    "usb_a_mating": Source(
+        "datasheet",
+        "USB 2.0 Type-A receptacle (Lumberg 2410 05): insertion force ≤ 35 N, withdrawal force 10 to 35 N",
+        ("https://lumberg.com/en/products/product/2410+05",),
+    ),
+    "hdmi_mating": Source(
+        "datasheet",
+        "Molex compact HDMI Type-A receptacle 47659: mating force 44.1 N max; unmating force 9.8 to 38.2 N "
+        "initially, 4.9 to 39.2 N after 10,000 cycles",
+        ("https://dev3.molex.com/content/dam/molex/molex-dot-com/en_us/pdf/datasheets/987652-1741.pdf",),
+    ),
+    "rj45_mating": Source(
+        "datasheet",
+        "Amphenol FCI modular jacks: insertion force 22 N max, withdrawal 9.8 N max with the latch unlocked, "
+        "89 N min with it locked",
+        ("https://www.mouser.in/en/new/amphenol/fcimodjack/",),
+    ),
+    "iec60320_withdrawal": Source(
+        "handbook",
+        "Interpower on IEC 60320-1: each C13 contact holds a single-pin 1.5 N gauge for 3 s, and the C13 "
+        "connector releases a three-pin C14 inlet gauge at 50 N",
+        ("https://www.interpower.com/ic/designers/QualityTopics/60320-Withdrawal-Force.html",),
+    ),
     "usb_c_receptacle": Source(
         "datasheet",
         "USB Type-C receptacle opening 8.34 +0.06/−0.02 × 2.56 ± 0.04 mm (GCT USB4900); the plug's shell "
@@ -441,6 +470,17 @@ def _materials() -> list[Value]:
             src = spec.opening.source
             out.append(Value(f"CONNECTORS.{key}.clearance_width", cx, "mm", src, wlo, whi))
             out.append(Value(f"CONNECTORS.{key}.clearance_height", cy, "mm", src, hlo, hhi))
+        m = spec.mating
+        if m is not None:  # the published limits, each a value of its own
+            for name, value in (
+                ("insertion.min", m.insertion[0]),
+                ("insertion.max", m.insertion[1]),
+                ("extraction.min", m.extraction[0]),
+                ("extraction.max", m.extraction[1]),
+                ("latched_min", m.latched_min),
+            ):
+                if value is not None:
+                    out.append(Value(f"CONNECTORS.{key}.mating.{name}", value, "N", m.source))
     return out
 
 

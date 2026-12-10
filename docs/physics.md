@@ -27,6 +27,21 @@ Part of the [Filaire](../README.md) documentation.
   as the wire; the coil opens out of the lead over about one coil diameter.
 - **Masses** from the linear density; connectors from the volume of their
   parts and an effective density; inertia tensors from the meshes.
+- **Mating forces.** A fixed receptacle in `sockets.usdc` carries the
+  mating forces its datasheet publishes, in N (`filaire:insertionForceMin`,
+  `…Max`, `filaire:extractionForceMin`, `…Max`, and for a latching RJ45
+  plug `filaire:latchedExtractionForceMin`), and, for USB-C, USB-A and
+  HDMI, whose extraction force is published with both limits, the one drawn
+  for it (`filaire:extractionForce`, also `primvaria:variation:extraction_force_n`).
+  The plug's contact springs are not in the geometry, so the force is not
+  produced by contact: an engine gives it to the plug's slide out of the
+  receptacle as a joint friction. In MuJoCo, a slide joint with
+  `frictionloss` equal to the force and a nearly hard friction constraint,
+  `solreffriction="0.0002 1"` and `solimpfriction="0.9999 0.9999 0.001 0.5 2"`
+  (the defaults let the plug creep out under a fraction of the force); the
+  `extraction` check below does exactly this. Insertion force, the other
+  families, wear over mating cycles and receptacles on a cable are not drawn
+  yet.
 
 ## Blender
 
@@ -66,6 +81,7 @@ generator's objects) and runs, on CPU:
 | sag | a sample of the cable clamped at one end, sagging ≈ 10 % of its length under its own weight; `E·I` read back from the joint drives | tip deflection within 5 % of `w L⁴ / (8 E I)` |
 | coil | coiled cords: the coil hanging from its top | extension within 5 % of `W / (2 k)` |
 | insertion | each plug pushed along its axis (5 N max) into the fixed receptacle and the receptacle on a cable, at 0°, 90° and 180° | goes fully in at the angles its keying allows, stopped before 60 % of the depth at the others |
+| extraction | receptacles with a drawn extraction force: the plug, fully in, on a slide with that force as joint friction, pulled with a force rising to it in 5 s | breaks free (10 mm/s) within 5 % of the drawn force |
 | lock | bayonets: pushed fully in, turned by the locking angle (0.05 N·m max), then pulled back with 5 N; and pulled without the turn | turned, stays more than 90 % in; not turned, comes out |
 
 For speed, the drop test simulates the cable with at most 60 links (groups

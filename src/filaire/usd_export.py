@@ -84,6 +84,25 @@ def _attr(prim, name, type_name, value):
     prim.CreateAttribute(name, type_name, custom=True).Set(value)
 
 
+def _mating_attrs(prim, spec, extraction: float | None) -> None:
+    """A fixed receptacle's mating forces (N): the published limits that exist, and the extraction
+    force drawn for it (filaire:extractionForce), which an engine can give the plug's slide out of it
+    as a joint friction (docs/physics.md)."""
+    m = spec.mating
+    if m is None:
+        return
+    for name, value in (
+        ("insertionForceMin", m.insertion[0]),
+        ("insertionForceMax", m.insertion[1]),
+        ("extractionForceMin", m.extraction[0]),
+        ("extractionForceMax", m.extraction[1]),
+        ("latchedExtractionForceMin", m.latched_min),
+        ("extractionForce", extraction),
+    ):
+        if value is not None:
+            _attr(prim, f"filaire:{name}", _F.Float, float(value))
+
+
 def _srgb_to_linear(c):
     c = np.asarray(c, float)
     return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
@@ -553,7 +572,7 @@ def export_cables(path: str | Path, scene, physics: bool = True) -> Path:
         write_identity(prim, name=c.name, preset=c.preset_key, seed=scene.seed, identifier=f"./{path.name}")
         write_labels(prim, ("cable", c.preset_key))
         # the clearance is an aspect of a cable only when it carries a receptacle with a drawn opening
-        own = [a for a in aspects if a != "clearance" or c.openings]
+        own = [a for a in aspects if (a != "clearance" or c.openings) and a != "mating"]
         write_variation(prim, own, drawn_values(c))
         write_measured(prim, measured_values(c))
         _cable_attrs(prim, c)
@@ -609,13 +628,19 @@ def export_sockets(
     physics: bool = True,
     seed: int = 0,
     openings: dict | None = None,
+    extractions: dict | None = None,
+    mating_drawn: bool = True,
 ) -> Path:
     """Fixed receptacles (device ports, inlets, wall sockets) of the given connector families.
 
     openings: {key: (width, height) mm}, the opening drawn for a receptacle (generator.socket_openings);
-    a family not in it keeps its nominal opening. seed: the scene's, recorded on each receptacle."""
+    a family not in it keeps its nominal opening. extractions: {key: N}, the extraction force drawn
+    for a receptacle (generator.socket_extractions), recorded as drawn when mating_drawn (else the
+    middle of its limits, written as filaire:extractionForce only). seed: the scene's, recorded on
+    each receptacle."""
     path = Path(path)
     openings = openings or {}
+    extractions = extractions or {}
     stage, _world = _new_stage(path, physics)
     set_group(UsdGeom.Scope.Define(stage, "/World/Sockets").GetPrim())
     layout = socket_layout(keys, openings)
@@ -625,14 +650,19 @@ def export_sockets(
         sp = f"/World/Sockets/{key}"
         x = UsdGeom.Xform.Define(stage, sp)
         # a receptacle's preset is its connector family; its seed is the scene's when it is drawn
-        drawn_seed = seed if key in openings else 0
+        drawn_seed = seed if key in openings or (mating_drawn and key in extractions) else 0
         write_identity(x.GetPrim(), name=key, preset=key, seed=drawn_seed, identifier=f"./{path.name}")
         write_labels(x.GetPrim(), ("socket", key))
+        aspects, values = [], {}
         if key in openings:  # its opening, drawn in the published tolerance
             w, h = openings[key]
-            write_variation(x.GetPrim(), ("clearance",), {"opening_m": [float(w * MM), float(h * MM)]})
-        else:
-            write_variation(x.GetPrim(), (), {})  # nothing is drawn
+            aspects.append("clearance")
+            values["opening_m"] = [float(w * MM), float(h * MM)]
+        if mating_drawn and key in extractions:  # its extraction force, drawn in the published limits
+            aspects.append("mating")
+            values["extraction_force_n"] = float(extractions[key])
+        write_variation(x.GetPrim(), tuple(aspects), values)  # empty when nothing is drawn
+        _mating_attrs(x.GetPrim(), spec, extractions.get(key))
         _xform(x, R, origin)
         looks = _Looks(stage, sp)
         if physics:

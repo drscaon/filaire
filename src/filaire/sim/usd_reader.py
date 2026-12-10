@@ -167,6 +167,11 @@ def read_sockets(path: str | Path) -> dict:
         hulls = [
             _in_frame(h, mf, cache) for h in prim.GetChild("Collision").GetChildren()
         ]  # in the MateFrame
-        attrs = {a.GetName(): a.Get() for a in mf.GetAttributes() if a.GetName().startswith("filaire:")}
+        attrs = {  # the receptacle's own (its mass, its mating forces), then its mate frame's
+            a.GetName(): a.Get()
+            for p in (prim, mf)
+            for a in p.GetAttributes()
+            if a.GetName().startswith("filaire:")
+        }
         out[prim.GetName()] = {"rotation": R, "position": t, "hulls": hulls, "attrs": attrs}
     return out

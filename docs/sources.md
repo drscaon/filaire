@@ -267,16 +267,29 @@ Part of the [Filaire](../README.md) documentation.
 | `CONNECTORS.usb_c.clearance` | 0.05 | mm |  | [connector_body](#connector_body) |
 | `CONNECTORS.usb_c.clearance_width` | 0.045 | mm | 0.035 to 0.075 | [usb_c_receptacle](#usb_c_receptacle) |
 | `CONNECTORS.usb_c.clearance_height` | 0.08 | mm | 0.06 to 0.1 | [usb_c_receptacle](#usb_c_receptacle) |
+| `CONNECTORS.usb_c.mating.insertion.min` | 5 | N |  | [usb_c_mating](#usb_c_mating) |
+| `CONNECTORS.usb_c.mating.insertion.max` | 20 | N |  | [usb_c_mating](#usb_c_mating) |
+| `CONNECTORS.usb_c.mating.extraction.min` | 8 | N |  | [usb_c_mating](#usb_c_mating) |
+| `CONNECTORS.usb_c.mating.extraction.max` | 20 | N |  | [usb_c_mating](#usb_c_mating) |
 | `CONNECTORS.usb_a.density` | 1400 | kg/m³ |  | [connector_body](#connector_body) |
 | `CONNECTORS.usb_a.clearance` | 0.08 | mm |  | [connector_body](#connector_body) |
 | `CONNECTORS.usb_a.clearance_width` | 0.25 | mm | 0.2 to 0.3 | [usb_a_interface](#usb_a_interface) |
 | `CONNECTORS.usb_a.clearance_height` | 0.31 | mm | 0.26 to 0.36 | [usb_a_interface](#usb_a_interface) |
+| `CONNECTORS.usb_a.mating.insertion.max` | 35 | N |  | [usb_a_mating](#usb_a_mating) |
+| `CONNECTORS.usb_a.mating.extraction.min` | 10 | N |  | [usb_a_mating](#usb_a_mating) |
+| `CONNECTORS.usb_a.mating.extraction.max` | 35 | N |  | [usb_a_mating](#usb_a_mating) |
 | `CONNECTORS.hdmi_a.density` | 1400 | kg/m³ |  | [connector_body](#connector_body) |
 | `CONNECTORS.hdmi_a.clearance` | 0.05 | mm |  | [connector_body](#connector_body) |
 | `CONNECTORS.hdmi_a.clearance_width` | 0.05 | mm | 0.05 to 0.05 | [hdmi_interface](#hdmi_interface) |
 | `CONNECTORS.hdmi_a.clearance_height` | 0.05 | mm | 0.05 to 0.05 | [hdmi_interface](#hdmi_interface) |
+| `CONNECTORS.hdmi_a.mating.insertion.max` | 44.1 | N |  | [hdmi_mating](#hdmi_mating) |
+| `CONNECTORS.hdmi_a.mating.extraction.min` | 9.8 | N |  | [hdmi_mating](#hdmi_mating) |
+| `CONNECTORS.hdmi_a.mating.extraction.max` | 38.2 | N |  | [hdmi_mating](#hdmi_mating) |
 | `CONNECTORS.rj45.density` | 1400 | kg/m³ |  | [connector_body](#connector_body) |
 | `CONNECTORS.rj45.clearance` | 0.1 | mm |  | [connector_body](#connector_body) |
+| `CONNECTORS.rj45.mating.insertion.max` | 22 | N |  | [rj45_mating](#rj45_mating) |
+| `CONNECTORS.rj45.mating.extraction.max` | 9.8 | N |  | [rj45_mating](#rj45_mating) |
+| `CONNECTORS.rj45.mating.latched_min` | 89 | N |  | [rj45_mating](#rj45_mating) |
 | `CONNECTORS.rj9.density` | 1400 | kg/m³ |  | [connector_body](#connector_body) |
 | `CONNECTORS.rj9.clearance` | 0.1 | mm |  | [connector_body](#connector_body) |
 | `CONNECTORS.jack35.density` | 1400 | kg/m³ |  | [connector_body](#connector_body) |
@@ -285,6 +298,7 @@ Part of the [Filaire](../README.md) documentation.
 | `CONNECTORS.jack35.clearance_height` | 0.05 | mm | 0.05 to 0.05 | [jack35_socket](#jack35_socket) |
 | `CONNECTORS.c13.density` | 1300 | kg/m³ |  | [connector_body](#connector_body) |
 | `CONNECTORS.c13.clearance` | 0.2 | mm |  | [connector_body](#connector_body) |
+| `CONNECTORS.c13.mating.extraction.max` | 50 | N |  | [iec60320_withdrawal](#iec60320_withdrawal) |
 | `CONNECTORS.c7.density` | 1300 | kg/m³ |  | [connector_body](#connector_body) |
 | `CONNECTORS.c7.clearance` | 0.2 | mm |  | [connector_body](#connector_body) |
 | `CONNECTORS.cee77.density` | 1200 | kg/m³ |  | [connector_body](#connector_body) |
@@ -392,6 +406,11 @@ Part of the [Filaire](../README.md) documentation.
 - <a id="length_tolerance"></a>**length_tolerance** (estimate): spread of a cable's length around its nominal length (relative standard deviation). Estimate: cable datasheets give length tolerances of 0.4 % to 2.5 % (USB-C 4000 ± 15 mm and 500 ± 15 mm, HDMI 7500 ± 80 mm); 0.5 % to 3 % of standard deviation, wider for hand-made hobby leads. <https://cdn.iceshop.nl/objects/mmo_114675195_1694772804_3444_50.pdf>, <https://www.secomp.de/media/pdf/s11/11995740_en_data_scmp.pdf>
 - <a id="retail_lengths"></a>**retail_lengths** (estimate): nominal lengths of each kind of cable. Estimate: the lengths cables of the kind are commonly sold in; their weights are a choice, not a statistic.
 - <a id="coiled_cord"></a>**coiled_cord** (estimate): coil diameter, pitch and straight leads of a coiled handset cord. Estimate: measured on photographs of handset cords: close-wound, about 8 to 9 mm across, 4 to 8 cm of straight cord at each end.
+- <a id="usb_c_mating"></a>**usb_c_mating** (datasheet): USB Type-C receptacle and plug mating forces, per EIA-364-13 at 12.5 mm/min: insertion 5 to 20 N; extraction 8 to 20 N after five cycles, 6 to 20 N after the specified cycles. <https://www.mouser.lt/pdfDocs/susb013.pdf>
+- <a id="usb_a_mating"></a>**usb_a_mating** (datasheet): USB 2.0 Type-A receptacle (Lumberg 2410 05): insertion force ≤ 35 N, withdrawal force 10 to 35 N. <https://lumberg.com/en/products/product/2410+05>
+- <a id="hdmi_mating"></a>**hdmi_mating** (datasheet): Molex compact HDMI Type-A receptacle 47659: mating force 44.1 N max; unmating force 9.8 to 38.2 N initially, 4.9 to 39.2 N after 10,000 cycles. <https://dev3.molex.com/content/dam/molex/molex-dot-com/en_us/pdf/datasheets/987652-1741.pdf>
+- <a id="rj45_mating"></a>**rj45_mating** (datasheet): Amphenol FCI modular jacks: insertion force 22 N max, withdrawal 9.8 N max with the latch unlocked, 89 N min with it locked. <https://www.mouser.in/en/new/amphenol/fcimodjack/>
+- <a id="iec60320_withdrawal"></a>**iec60320_withdrawal** (handbook): Interpower on IEC 60320-1: each C13 contact holds a single-pin 1.5 N gauge for 3 s, and the C13 connector releases a three-pin C14 inlet gauge at 50 N. <https://www.interpower.com/ic/designers/QualityTopics/60320-Withdrawal-Force.html>
 - <a id="usb_c_receptacle"></a>**usb_c_receptacle** (datasheet): USB Type-C receptacle opening 8.34 +0.06/−0.02 × 2.56 ± 0.04 mm (GCT USB4900); the plug's shell 8.25 × 2.40 mm. One manufacturer's tolerance: the plug's own is not included. <https://www.mouser.lt/datasheet/3/1507/1/usb4900.pdf>
 - <a id="usb_a_interface"></a>**usb_a_interface** (datasheet): USB 2.0 Standard-A receptacle opening 12.50 ± 0.10 × 5.12 ± 0.10 mm (TE Connectivity 108-1586), plug shell 12.00 × 4.50 mm (Adam Tech). The receptacle's spring tabs, which take up part of this play on a real port, are not modelled. <https://en.eeworld.com.cn/datasheet/view/3886042.html>, <https://dtsheet.com/doc/1419227/usb-connector>
 - <a id="hdmi_interface"></a>**hdmi_interface** (handbook): HDMI Type A plug 13.9 × 4.45 mm, receptacle 14 × 4.55 mm (nominal, no tolerance given). <https://en.wikipedia.org/wiki/HDMI>, <https://uk.rs-online.com/web/content/product-knowledge/computing-networking/display-video-technology/hdmi-connectors-guide>

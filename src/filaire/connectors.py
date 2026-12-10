@@ -66,6 +66,19 @@ class Opening:
     source: str = ""  # key of filaire.sources.SOURCES
 
 
+@dataclass(frozen=True)
+class Mating:
+    """A fixed receptacle's published mating forces (N) with a plug of its standard, each as (lowest,
+    highest), None where the source gives no limit: insertion, extraction (a latching plug: with its
+    latch pressed) and, for a latching plug, the least force its latch holds. The extraction force is
+    drawn per receptacle when both its limits are published (draw_extraction)."""
+
+    insertion: tuple = (None, None)
+    extraction: tuple = (None, None)
+    latched_min: float | None = None
+    source: str = ""  # key of filaire.sources.SOURCES
+
+
 @dataclass
 class ConnectorSpec:
     key: str
@@ -102,6 +115,7 @@ class ConnectorSpec:
     # bayonet: once fully in, the plug is turned by this angle (degrees, counter-clockwise seen
     # from the receptacle) to lock; its receptacle then keeps clear of everything the plug sweeps
     twist: float = 0.0
+    mating: Mating | None = None  # published mating forces of its fixed receptacle
 
     @property
     def depth(self) -> float:
@@ -131,6 +145,18 @@ class ConnectorSpec:
             (round((o.width - o.width_tol[0] - w) / 2, 6), round((o.width + o.width_tol[1] - w) / 2, 6)),
             (round((o.height - o.height_tol[0] - h) / 2, 6), round((o.height + o.height_tol[1] - h) / 2, 6)),
         )
+
+
+def drawn_mating(spec: ConnectorSpec) -> bool:
+    """Whether the receptacle's extraction force is published with both limits, to draw in."""
+    m = spec.mating
+    return m is not None and None not in m.extraction
+
+
+def draw_extraction(spec: ConnectorSpec, rng) -> float:
+    """A receptacle's extraction force (N), uniform over its published limits."""
+    lo, hi = spec.mating.extraction
+    return float(rng.uniform(lo, hi))
 
 
 def toleranced(spec: ConnectorSpec) -> bool:
@@ -406,6 +432,7 @@ _BARREL_SOURCE = "https://en.wikipedia.org/wiki/Coaxial_power_connector"
 CONNECTORS: dict[str, ConnectorSpec] = {
     "usb_c": ConnectorSpec(
         key="usb_c",
+        mating=Mating(insertion=(5.0, 20.0), extraction=(8.0, 20.0), source="usb_c_mating"),
         label="USB Type-C",
         standard="USB Type-C Cable and Connector Specification",
         gender="male",
@@ -431,6 +458,7 @@ CONNECTORS: dict[str, ConnectorSpec] = {
     ),
     "usb_a": ConnectorSpec(
         key="usb_a",
+        mating=Mating(insertion=(None, 35.0), extraction=(10.0, 35.0), source="usb_a_mating"),
         label="USB Type-A",
         standard="USB 2.0 Specification (Standard-A)",
         gender="male",
@@ -456,6 +484,7 @@ CONNECTORS: dict[str, ConnectorSpec] = {
     ),
     "hdmi_a": ConnectorSpec(
         key="hdmi_a",
+        mating=Mating(insertion=(None, 44.1), extraction=(9.8, 38.2), source="hdmi_mating"),
         label="HDMI Type A",
         standard="HDMI Specification (Type A)",
         gender="male",
@@ -476,6 +505,7 @@ CONNECTORS: dict[str, ConnectorSpec] = {
     ),
     "rj45": ConnectorSpec(
         key="rj45",
+        mating=Mating(insertion=(None, 22.0), extraction=(None, 9.8), latched_min=89.0, source="rj45_mating"),
         label="RJ45 (8P8C)",
         standard="IEC 60603-7 (8-way modular)",
         gender="male",
@@ -543,6 +573,7 @@ CONNECTORS: dict[str, ConnectorSpec] = {
     ),
     "c13": ConnectorSpec(
         key="c13",
+        mating=Mating(extraction=(None, 50.0), source="iec60320_withdrawal"),
         label="IEC 60320 C13 / C14",
         standard="IEC 60320-1",
         gender="female",
