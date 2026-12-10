@@ -11,6 +11,10 @@ Every drawn value of a cable follows one rule, applied to its preset's own numbe
 * ("opening",): a receptacle's opening, width and height each uniform over the tolerance its source
   publishes (connectors.py, docs/sources.md), not a preset's field;
 * ("extraction",): a fixed receptacle's extraction force, uniform over the limits its source publishes.
+* ("spring",): an articulated plug's ferrule spring force when mated, uniform over its standard's range
+  (fc.SPRING_FORCE);
+* ("thread", kind): an articulated part's thread clearance, radial per side, uniform over its fit class
+  (6H internal for a plug's nut, 6g external for a fixed receptacle's barrel; threads.clearance_range).
 
 Each row is (column, aspect, rule, note); a dotted field is a field of a field (ends.a).
 """
@@ -56,6 +60,22 @@ DECLARED = [
         "the fixed receptacles of `sockets.usdc` whose extraction force is published with both limits "
         "(USB-C, USB-A, HDMI); also written as `filaire:extractionForce`",
     ),
+    ("end_a_spring_force_n", "mating", ("spring",), "an articulated plug at end a (FC): its ferrule"),
+    ("end_b_spring_force_n", "mating", ("spring",), "the same at end b"),
+    (
+        "end_a_thread_clearance_m",
+        "clearance",
+        ("thread", "internal"),
+        "an articulated plug at end a (FC): its coupling nut's thread",
+    ),
+    ("end_b_thread_clearance_m", "clearance", ("thread", "internal"), "the same at end b"),
+    (
+        "thread_clearance_m",
+        "clearance",
+        ("thread", "external"),
+        "the articulated fixed receptacles of `sockets.usdc` (the FC adapter's barrel); also written as "
+        "`filaire:threadClearance`",
+    ),
 ]
 
 
@@ -83,6 +103,11 @@ def rule_text(rule) -> str:
         return "uniform over the opening's published tolerance, width and height each ([Sources](sources.md))"
     if kind == "extraction":
         return "uniform over the receptacle's published extraction force, in N ([Sources](sources.md))"
+    if kind == "spring":
+        return "uniform over the standard's spring force when mated, in N ([Sources](sources.md))"
+    if kind == "thread":
+        cls = "6H" if args[0] == "internal" else "6g"
+        return f"uniform over the {cls} band of its thread (ISO 965-1), in m ([Sources](sources.md))"
     raise ValueError(f"unknown rule {kind!r}")
 
 

@@ -60,6 +60,7 @@ PLUG_CABLE = {
     "batt35": "battery_lead",
     "bal5": "balance_lead",
     "bnc": "bnc_coax",
+    "fc": "fiber_fc",
 }
 # how each preset is shown: length (m), layout
 SHOW = {

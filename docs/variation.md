@@ -45,6 +45,11 @@ none. A cable or socket without such a receptacle does not list the aspect.
 | `variation:end_b_opening_m` | clearance | uniform over the opening's published tolerance, width and height each ([Sources](sources.md)) | the same at end b (the `usb_c` extension) |
 | `variation:opening_m` | clearance | uniform over the opening's published tolerance, width and height each ([Sources](sources.md)) | the fixed receptacles of `sockets.usdc` (USB-C, USB-A ports) |
 | `variation:extraction_force_n` | mating | uniform over the receptacle's published extraction force, in N ([Sources](sources.md)) | the fixed receptacles of `sockets.usdc` whose extraction force is published with both limits (USB-C, USB-A, HDMI); also written as `filaire:extractionForce` |
+| `variation:end_a_spring_force_n` | mating | uniform over the standard's spring force when mated, in N ([Sources](sources.md)) | an articulated plug at end a (FC): its ferrule |
+| `variation:end_b_spring_force_n` | mating | uniform over the standard's spring force when mated, in N ([Sources](sources.md)) | the same at end b |
+| `variation:end_a_thread_clearance_m` | clearance | uniform over the 6H band of its thread (ISO 965-1), in m ([Sources](sources.md)) | an articulated plug at end a (FC): its coupling nut's thread |
+| `variation:end_b_thread_clearance_m` | clearance | uniform over the 6H band of its thread (ISO 965-1), in m ([Sources](sources.md)) | the same at end b |
+| `variation:thread_clearance_m` | clearance | uniform over the 6g band of its thread (ISO 965-1), in m ([Sources](sources.md)) | the articulated fixed receptacles of `sockets.usdc` (the FC adapter's barrel); also written as `filaire:threadClearance` |
 
 ### The presets' numbers
 
@@ -74,4 +79,5 @@ none. A cable or socket without such a receptacle does not list the aspect.
 | `balance_lead` | 0.08 40 %, 0.1 40 %, 0.15 20 % | 0.03 | slack 60 %, straight 40 % | bal5_plug 100 % | stripped 80 %, cut 20 % | 1 | 10 to 25 | 18 to 23 |  |
 | `bnc_coax` | 0.5 30 %, 1.0 40 %, 2.0 30 % | 0.01 | slack 60 %, coil 30 %, straight 10 % | bnc_plug 100 % | bnc_plug 70 %, bnc_inline 15 %, stripped 15 % | 3 | 150 to 250 | 36 to 40 |  |
 | `coiled_handset` | 0.25 50 %, 0.35 50 % | 0.03 | straight 40 %, slack 60 % | rj9_plug 100 % | rj9_plug 100 % | 4 | 30 to 60 | 9 to 12 | 40 to 80 |
+| `fiber_fc` | 1.0 40 %, 2.0 35 %, 3.0 25 % | 0.01 | slack 60 %, coil 30 %, straight 10 % | fc_plug 100 % | fc_plug 100 % | 3 | 40 to 90 | 9 to 10 |  |
 <!-- declared: end -->

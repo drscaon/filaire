@@ -248,6 +248,15 @@ Part of the [Filaire](../README.md) documentation.
 | `PRESETS.coiled_handset.coil.pitch` | 1.05 | × wire |  | [coiled_cord](#coiled_cord) |
 | `PRESETS.coiled_handset.coil.leads.min` | 40 | mm |  | [coiled_cord](#coiled_cord) |
 | `PRESETS.coiled_handset.coil.leads.max` | 80 | mm |  | [coiled_cord](#coiled_cord) |
+| `PRESETS.fiber_fc.profile.d` | 3 | mm | 2.8 to 3.2 | [fiber_simplex](#fiber_simplex) |
+| `PRESETS.fiber_fc.linear_density.min` | 9 | g/m | 9 to 10 | [fiber_simplex](#fiber_simplex) |
+| `PRESETS.fiber_fc.linear_density.max` | 10 | g/m | 9 to 10 | [fiber_simplex](#fiber_simplex) |
+| `PRESETS.fiber_fc.youngs_modulus.min` | 40 | MPa |  | [stiffness](#stiffness) |
+| `PRESETS.fiber_fc.youngs_modulus.max` | 90 | MPa |  | [stiffness](#stiffness) |
+| `PRESETS.fiber_fc.tolerance` | 0.01 |  |  | [length_tolerance](#length_tolerance) |
+| `PRESETS.fiber_fc.lengths.1` | 1 | m |  | [retail_lengths](#retail_lengths) |
+| `PRESETS.fiber_fc.lengths.2` | 2 | m |  | [retail_lengths](#retail_lengths) |
+| `PRESETS.fiber_fc.lengths.3` | 3 | m |  | [retail_lengths](#retail_lengths) |
 | `POISSON` | 0.45 |  |  | [poisson](#poisson) |
 | `JACKETS.pvc.friction` | 0.6 |  | 0.6 to 0.7 | [friction_table](#friction_table) |
 | `JACKETS.pvc.restitution` | 0.1 |  |  | [restitution](#restitution) |
@@ -343,6 +352,20 @@ Part of the [Filaire](../README.md) documentation.
 | `CONNECTORS.m8a4.clearance` | 0.1 | mm |  | [connector_body](#connector_body) |
 | `CONNECTORS.bnc.density` | 4500 | kg/m³ |  | [connector_body](#connector_body) |
 | `CONNECTORS.bnc.clearance` | 0.1 | mm |  | [connector_body](#connector_body) |
+| `CONNECTORS.fc.density` | 6000 | kg/m³ |  | [connector_body](#connector_body) |
+| `CONNECTORS.fc.clearance` | 0.1 | mm |  | [connector_body](#connector_body) |
+| `fc.SPRING_FORCE.min` | 7.8 | N | 7.8 to 11.8 | [fc_interface](#fc_interface) |
+| `fc.SPRING_FORCE.max` | 11.8 | N | 7.8 to 11.8 | [fc_interface](#fc_interface) |
+| `fc.PITCH` | 0.75 | mm | 0.75 to 0.75 | [fc_interface](#fc_interface) |
+| `fc.MAJOR` | 8 | mm | 8 to 8 | [fc_interface](#fc_interface) |
+| `fc.FERRULE_RADIUS` | 2.5 | mm (Ø) | 2.5 to 2.5 | [fc_interface](#fc_interface) |
+| `fc.KEY_WIDTH` | 2 | mm | to 2.14 | [fc_interface](#fc_interface) |
+| `fc.SPRING_RATE` | 10 | N/mm |  | [fc_spring_rate](#fc_spring_rate) |
+| `fc.FERRULE_TRAVEL` | 1.5 | mm |  | [fc_spring_rate](#fc_spring_rate) |
+| `threads.clearance_range.external.min (M8 × 0.75)` | 0.015 | mm |  | [thread_fit](#thread_fit) |
+| `threads.clearance_range.external.max (M8 × 0.75)` | 0.0609546 | mm |  | [thread_fit](#thread_fit) |
+| `threads.clearance_range.internal.min (M8 × 0.75)` | 0.015 | mm |  | [thread_fit](#thread_fit) |
+| `threads.clearance_range.internal.max (M8 × 0.75)` | 0.065115 | mm |  | [thread_fit](#thread_fit) |
 
 ### Connector dimensions
 
@@ -377,6 +400,7 @@ Part of the [Filaire](../README.md) documentation.
 | `m8a3` | IEC 61076-2-104 | thread M8 × 1, nut SW9, IEC 61076-2-104: https://docs.rs-online.com/d63c/A700000016092333.pdf | insert Ø5.8; key 1.0; pins on Ø3.5; nut as a ring Ø9 / bore Ø8.2; body Ø10 |
 | `m8a4` | IEC 61076-2-104 | thread M8 × 1, nut SW9, IEC 61076-2-104: https://docs.rs-online.com/d63c/A700000016092333.pdf | insert Ø5.8; key 1.0; pins on Ø3.5; nut as a ring Ø9 / bore Ø8.2; body Ø10 |
 | `bnc` | IEC 61169-8 | interface (barrel 9.78–9.91, sleeve ≥ 10.52 inside, pin 1.32–1.37, 1/4 turn): https://www.chipfind.net/static/pdf/amphenol/bnc_coaxial_connectors.pdf; coupling nut Ø14.50: https://www.milestek.com/media/descriptions/productspecs/MTCN0001.pdf | studs Ø2.1, 5.5 from the jack's front, out to Ø12.6; slot 2.4 wide, entry 4.95 deep; barrel 9.9 × 11.5; crimp ferrule Ø8.6 × 8, boot Ø7.2 × 14 |
+| `fc` | IEC 61754-13 | thread M8 × 0.75, ferrule Ø2.5, key: https://en.wikipedia.org/wiki/Optical_fiber_connector; ferrule force 7.8 to 11.8 N when mated (IEC 60874-19-1 / 61754-13), key width ≤ 2.14 mm: https://trigopi.com/wp-content/uploads/2024/10/FC_Connector_datasheet.pdf; adapter 15 square, 15 long with a 4 mm flange, nut Ø9.7: fc_adapter_drawing (sources.py) | ferrule spring rate 10 N/mm and travel 1.5 mm (the standard gives the force when mated); ferrule length 10, nose Ø4 × 2 around Ø2.6, key 2.0 × 0.65 on it; shoulder Ø6.4 × 1, body Ø6.4 × 8, boot Ø6.8 to Ø3.8 over 31; nut 7 long, its thread 4 long, its lip bore Ø6.8; adapter bore Ø4.2, keyway 60° wide and 2.5 deep, sleeve bore Ø2.53 from 2.6 deep; adapter flange 15 × 15 × 4, device face 24 × 24 × 16 |
 
 ### Sources
 
@@ -417,6 +441,10 @@ Part of the [Filaire](../README.md) documentation.
 - <a id="jack35_socket"></a>**jack35_socket** (datasheet): 3.5 mm socket bore Ø3.60 mm (Same Sky SJ3-35083D, Adam Tech ASJ series) for a Ø3.5 mm plug (nominal, no tolerance given). <https://www.digikey.com/en/products/detail/same-sky-formerly-cui-devices/SJ3-35083D-TR/24627981>, <https://zenode.ai/parts/pxm2n5epom>
 - <a id="connector_body"></a>**connector_body** (estimate): effective density of a connector (plastic body with metal parts) and its clearance in its receptacle (where no opening is published: around the outline; else inside and at the tip). Estimate: between plastic (1.0 to 1.4 g/cm³) and brass or steel, by the share of metal: 1.2 to 1.4 g/cm³ for moulded plugs, 2.2 to 2.5 for metal-shelled ones, 4.5 for a BNC; clearances of 0.05 to 0.3 mm, tighter for the small precise connectors.
 - <a id="strip"></a>**strip** (estimate): length of insulated core and of bare copper at a stripped end. Estimate: 12 mm of core out of the jacket and 6 mm of bare copper, as for a screw terminal.
+- <a id="fiber_simplex"></a>**fiber_simplex** (datasheet): simplex fibre patch cord, Ø 3.0 mm: Prysmian UCFIBRE simplex D42, 3.0 ± 0.1 mm, nominal 10 kg/km; Rosenberger simplex cable 3.0 mm, ± 0.2 mm, 9.0 kg/km (informative). <https://www.prysmian.com/sites/www.prysmian.com/files/media/documents/D42_e_0.pdf>, <https://res.cloudinary.com/rdm/epim/DATA_SH_SIMPLEX_CABLES_PATCHCORD.PDF>
+- <a id="fc_interface"></a>**fc_interface** (standard table): FC-PC connector interface, IEC 61754-13:2024 (public preview): ferrule compression force 7.8 to 11.8 N when the plug is mated; thread M8 × 0.75 and ferrule Ø 2.5 mm; plug key at most 2.14 mm wide (FC/PC). <https://standards.iteh.ai/catalog/standards/iec/1aa34a6b-a23b-4c3b-9aee-eedeb56c941e/iec-61754-13-2024>, <https://en.wikipedia.org/wiki/FC_connector>
+- <a id="thread_fit"></a>**thread_fit** (standard table): ISO 965-1 fit of a metric thread, 6g external in 6H internal, from its public formulas: position g (15 + 11 P) um below the basic profile, grade 6 pitch-diameter band 90 P^0.4 d^0.1 um (external), 1.32 times that (internal); the same computation as Quincaillerie's fits.py. <https://online.flippingbook.com/view/954046886/678/>, <https://roymech.org/Useful_Tables/Screws/Thread_tol.html>
+- <a id="fc_spring_rate"></a>**fc_spring_rate** (estimate): rate and travel of an FC ferrule's spring. Estimate: no public source gives them: the standard fixes the force when mated (7.8 to 11.8 N). 10 N/mm and 1.5 mm keep the mated force inside the travel; what a robot feels is the mated force, drawn in the standard's range.
 
 ### Numbers that are not physical values
 

@@ -55,6 +55,7 @@ colliders, masses and insertion results do not depend on them.
 | `batt35` | battery plug, 3.5 mm bullets (60 A class) | **female** | battery plug, male | battery plug, male (board) | keyed | 8 mm |
 | `bal5` | balance plug 5-pin 2.5 mm | **female** | | balance header (charger, BMS) | keyed | 6 mm |
 | `bnc` | BNC plug, 50 Ω | male | BNC jack | BNC jack (panel) | reversible, **bayonet: quarter turn to lock** | 11.5 mm |
+| `fc` | FC/PC plug (fibre), **articulated** | male | | FC adapter (device) | keyed, **screwed on by its nut** | 2 mm |
 
 **Gender and role are kept apart.** *Gender* is the contact gender of the
 standard; *role* is geometric: the plug enters, the receptacle receives. An
@@ -98,7 +99,47 @@ length, servo, jumper, battery and balance housings, BNC studs and slots,
 inner cavities, overmolds) are **approximate** and marked so in
 [`connectors.py`](https://github.com/drscaon/filaire/blob/main/src/filaire/connectors.py), each with its sources. The
 standards themselves were not consulted. Connectors are simplified: no
-latches that move, no threads, no contacts inside the holes, no logos.
+latches that move, no contacts inside the holes, no logos; only the FC plug
+has threads and moving parts (below).
 Families that come from one maker's product line are given generic names
 (battery plug, balance plug, jumper wire), with their geometry drawn from
 public dimensions.
+
+## Articulated connectors: the FC plug
+
+When a part of a real connector moves, the asset has it as a body of its own on
+a joint: otherwise a robot learning to plug it would learn something that
+cannot happen. The FC fibre plug (IEC 61754-13) is the first:
+
+- **body**: what the cable holds; its nose carries the key (2.0 mm, under the
+  2.14 mm limit of an FC/PC key), its shoulder seats on the adapter's end face
+  when the plug is fully on (the mate frame), then the body and the boot;
+- **coupling nut** (`Nut`, `UsdPhysics.RevoluteJoint` about the mate frame's
+  +Z): Ø9.7, knurled, with an internal M8 × 0.75 thread; a small dry friction
+  on the body (`filaire:jointFriction`, 1 mN·m) so that it does not spin on by
+  itself;
+- **ferrule** (`Ferrule`, `UsdPhysics.PrismaticJoint` along +Z, a linear drive
+  as its spring, target 0): Ø2.5, 1.5 mm of travel; free, it stands out so that
+  when the plug is on, the spring gives the force drawn for it, 7.8 to 11.8 N
+  (the standard's range when mated, `filaire:springForceMated`).
+
+The fixed receptacle is an FC adapter in a device face: an external M8 × 0.75
+thread on its barrel, a keyway, the alignment sleeve, and the other side's
+ferrule standing at the optical plane, 7.5 mm in. Both threads are real: the
+visual meshes carry the ISO 68-1 profile and the colliders are convex pieces,
+one per 10° of helix, so the nut screws on in an engine that only collides
+convex shapes. Their play is drawn in the usual commercial fit, a 6H nut on a
+6g barrel (ISO 965-1, 15 to 65 µm per side and per part; the clearance aspect),
+and the spring force in the standard's range (the mating aspect).
+
+`filaire sim-test` screws the plug on by its nut, with a hand's capped torque
+(50 mN·m), checks that it seats and that the spring gives the drawn force
+within 5 %, then unscrews it with the same torque until it comes off
+([Physics](physics.md)).
+
+Approximate, and marked so in `connectors.py`: the spring's rate (10 N/mm) and
+travel (the standard gives the force when mated, not the rate), the nose, body
+and boot, the nut's length, the adapter's bore, keyway, sleeve and flange, the
+device face. The ferrule meets a rigid ferrule on the other side (the other
+plug's spring is not modelled), and the key's fit in the keyway is the
+geometry's, with no published play.

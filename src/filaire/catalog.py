@@ -35,7 +35,7 @@ README).
 
 from __future__ import annotations
 
-CATEGORIES = ["Power", "Data", "Audio", "Industrial", "Robotics", "Lab", "Telephone"]
+CATEGORIES = ["Power", "Data", "Audio", "Industrial", "Robotics", "Lab", "Telephone", "Fibre optics"]
 
 POISSON = 0.45  # jacket polymers and stranded conductors, order of magnitude
 
@@ -433,6 +433,21 @@ PRESETS = {
         # leads: straight wire between each plug and the coil, mm (drawn per end)
         "coil": {"diameter": 8.5, "pitch": 1.05, "leads": (40.0, 80.0)},
         "ends": {"a": {"rj9_plug": 1.0}, "b": {"rj9_plug": 1.0}},
+    },
+    # ----------------------------------------------------------- Fibre
+    "fiber_fc": {
+        "category": "Fibre optics",
+        "label": "Fibre patch cord, simplex Ø3 mm, FC/PC",
+        "profile": ("round", 3.0),
+        "conductors": ["#f2f0ea"],  # the 900 µm tight buffer
+        "jacket": "lszh",
+        "colors": ["#e8c62c", "#e07b2a", "#3fb8c9"],  # single-mode yellow, OM1/OM2 orange, OM3 aqua
+        "lengths": {1.0: 0.4, 2.0: 0.35, 3.0: 0.25},
+        "tolerance": 0.01,
+        "youngs_modulus": (40.0, 90.0),
+        "linear_density": (9.0, 10.0),
+        "layouts": {"slack": 0.6, "coil": 0.3, "straight": 0.1},
+        "ends": {"a": {"fc_plug": 1.0}, "b": {"fc_plug": 1.0}},
     },
 }
 
