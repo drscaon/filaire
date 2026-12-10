@@ -247,6 +247,103 @@ def extraction_check(plug, receptacle_hulls, force: float, seconds: float = 5.0)
     }
 
 
+def _moving_parts(spec, body, plug) -> dict:
+    """The plug's moving parts as child bodies on their own joints (axis, anchor, limits, spring,
+    damping, dry friction as read from the file); {kind: (joint name, MovingJoint)}."""
+    names = {}
+    for m in plug.moving:
+        c = body.add_body(name=m.body.name.lower(), pos=[0, 0, 0])
+        kind = mujoco.mjtJoint.mjJNT_HINGE if m.kind == "revolute" else mujoco.mjtJoint.mjJNT_SLIDE
+        j = c.add_joint(
+            name=f"{c.name}_joint",
+            type=kind,
+            axis=list(m.axis),
+            pos=list(m.anchor),
+            stiffness=m.stiffness,
+            damping=m.damping,
+        )
+        j.frictionloss = m.friction
+        if m.limits is not None:
+            j.limited = mujoco.mjtLimited.mjLIMITED_TRUE
+            # MjSpec reads a hinge's range in degrees (its compiler's default)
+            j.range = [math.degrees(x) for x in m.limits] if m.kind == "revolute" else list(m.limits)
+            j.solref_limit = [5e-4, 1.0]
+            j.solimp_limit = [0.95, 0.99, 1e-4, 0.5, 2.0]
+        names[m.kind] = (j.name, m)
+        _explicit(c, m.body.mass, m.body.inertia)
+        add_hulls(spec, c, m.body.mate_hulls, c.name, 0.15)
+    return names
+
+
+def latch_check(plug, receptacle_hulls, press: float = 0.03) -> dict:
+    """Latch an articulated plug (LC) into its receptacle, pull it, then press its latch and pull.
+
+    The plug's body sits on a free slide along the mate frame's axis; its latch and ferrule are read
+    from the file. Pushed in (a force rising to 15 N), it is let go: the ferrule's spring pushes it
+    back until the latch's lug holds it. It must then be latched at the mated position (within
+    0.2 mm), its spring within 5 % of the force drawn for it; pulled with up to 20 N without the
+    latch pressed, it must stay (within 0.5 mm); with the latch pressed (a torque of `press` N m on
+    its hinge) and 3 N, it must come out."""
+    spec = mujoco.MjSpec()
+    spec.option.timestep = 1e-4
+    spec.option.gravity = [0, 0, 0]
+    spec.option.cone = mujoco.mjtCone.mjCONE_ELLIPTIC
+    spec.option.impratio = 10
+    spec.default.geom.solref = [5e-4, 1.0]
+    spec.default.geom.solimp = [0.95, 0.99, 1e-4, 0.5, 2.0]
+    add_hulls(spec, spec.worldbody, receptacle_hulls, "rec", 0.2, (0.8, 0.8, 0.8, 1))
+    front = max(p[:, 2].max() for p in plug.mate_hulls)
+    start = -(front + 0.0015)  # the housing's front 1.5 mm short of the receptacle
+    b = spec.worldbody.add_body(name="plug", pos=[0, 0, 0])
+    sj = b.add_joint(name="slide", type=mujoco.mjtJoint.mjJNT_SLIDE, axis=[0, 0, 1], damping=0.5)
+    sj.limited = mujoco.mjtLimited.mjLIMITED_TRUE
+    sj.range = [start - 0.03, 0.005]
+    _explicit(b, plug.mass, plug.inertia)
+    add_hulls(spec, b, plug.mate_hulls, "plug", 0.2)
+    names = _moving_parts(spec, b, plug)
+    act = spec.add_actuator(name="press", target=names["revolute"][0], trntype=mujoco.mjtTrn.mjTRN_JOINT)
+    act.gaintype = mujoco.mjtGain.mjGAIN_FIXED
+    act.gainprm[0] = 1.0
+    model = spec.compile()
+    data = mujoco.MjData(model)
+    q = model.joint("slide").qposadr[0]
+    fq = model.joint(names["prismatic"][0]).qposadr[0]
+    body = model.body("plug").id
+    data.qpos[q] = start
+    phases = (
+        ("in", 1.2, lambda t: min(15.0, 30.0 * t), 0.0),
+        ("let go", 0.6, lambda t: max(0.0, 15.0 - 50.0 * t), 0.0),  # a hand lets go in 0.3 s
+        ("pulled", 1.0, lambda t: -min(20.0, 40.0 * t), 0.0),
+        ("pressed", 1.0, lambda t: -3.0, -press),
+    )
+    out = {}
+    for name, seconds, force, torque in phases:
+        t0 = data.time
+        for _ in range(int(seconds / model.opt.timestep)):
+            data.xfrc_applied[body] = [0, 0, force(data.time - t0), 0, 0, 0]
+            data.ctrl[0] = torque
+            mujoco.mj_step(model, data)
+            if not np.isfinite(data.qpos).all():
+                break
+        out[name] = (float(data.qpos[q]), float(-names["prismatic"][1].stiffness * data.qpos[fq]))
+    drawn = float(names["prismatic"][1].attrs.get("filaire:springForceMated", 0.0))
+    latched = abs(out["let go"][0]) < 2e-4
+    error = out["let go"][1] / drawn - 1 if drawn else None
+    held = out["pulled"][0] > -5e-4
+    released = out["pressed"][0] < start / 2
+    finite = bool(np.isfinite(data.qpos).all())
+    return {
+        "latched_at_mm": round(out["let go"][0] * 1e3, 3),
+        "spring_force_n": round(out["let go"][1], 3),
+        "drawn_force_n": round(drawn, 3),
+        "error": None if error is None else round(error, 4),
+        "pulled_20n_at_mm": round(out["pulled"][0] * 1e3, 3),
+        "released": bool(released),
+        "finite": finite,
+        "passed": bool(latched and held and released and finite and error is not None and abs(error) <= 0.05),
+    }
+
+
 def screw_check(plug, receptacle_hulls, torque: float = 0.05, seconds: float = 6.0) -> dict:
     """Screw an articulated plug (FC) onto its receptacle and off again, by its nut alone.
 
@@ -277,30 +374,7 @@ def screw_check(plug, receptacle_hulls, torque: float = 0.05, seconds: float = 6
     sj.solimp_limit = [0.95, 0.99, 1e-4, 0.5, 2.0]
     _explicit(b, plug.mass, plug.inertia)
     add_hulls(spec, b, plug.mate_hulls, "plug", 0.15)
-    names = {}
-    for m in plug.moving:
-        c = b.add_body(name=m.body.name.lower(), pos=[0, 0, 0])
-        if m.kind == "revolute":
-            j = c.add_joint(
-                name=f"{c.name}_turn", type=mujoco.mjtJoint.mjJNT_HINGE, axis=[0, 0, 1], damping=m.damping
-            )
-            j.frictionloss = m.friction
-        else:
-            j = c.add_joint(
-                name=f"{c.name}_slide",
-                type=mujoco.mjtJoint.mjJNT_SLIDE,
-                axis=[0, 0, 1],
-                stiffness=m.stiffness,
-                damping=m.damping,
-            )
-        if m.limits is not None:
-            j.limited = mujoco.mjtLimited.mjLIMITED_TRUE
-            j.range = list(m.limits)
-            j.solref_limit = [5e-4, 1.0]
-            j.solimp_limit = [0.95, 0.99, 1e-4, 0.5, 2.0]
-        names[m.kind] = (j.name, m)
-        _explicit(c, m.body.mass, m.body.inertia)
-        add_hulls(spec, c, m.body.mate_hulls, c.name, 0.15)
+    names = _moving_parts(spec, b, plug)
     act = spec.add_actuator(name="turn", target=names["revolute"][0], trntype=mujoco.mjtTrn.mjTRN_JOINT)
     act.gaintype = mujoco.mjtGain.mjGAIN_FIXED
     act.gainprm[0] = 1.0
@@ -496,6 +570,16 @@ def run_folder(
             continue
         cab = read_cable(stage, paths[0], {side: plug_variant})
         plug = replace(cab.ends[side][0], hulls=cab.ends[side][0].mate_hulls)  # placed by the MateFrames
+        if sock["attrs"].get("filaire:articulated") == "lc":  # latched (lc.py): no push-in test
+            plug.moving = cab.ends[side][0].moving
+            s = latch_check(plug, sock["hulls"])
+            report["insertion"][key] = {"latch": s}
+            log(
+                f"latch     {key:<20} {_word(s)}  latched at {s['latched_at_mm']} mm, "
+                f"spring {s['spring_force_n']} N (drawn {s['drawn_force_n']} N, {s['error']:+.1%}), "
+                f"held at 20 N ({s['pulled_20n_at_mm']} mm), released when pressed: {s['released']}"
+            )
+            continue
         if sock["attrs"].get("filaire:threadPitch"):  # screwed on by its nut (fc.py): no push-in test
             plug.moving = cab.ends[side][0].moving
             s = screw_check(plug, sock["hulls"])

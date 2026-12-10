@@ -21,7 +21,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from . import cable, fc, threads
+from . import cable, fc, lc, threads
 from .catalog import CONNECTOR_FRICTION, CONNECTOR_RESTITUTION, JACKETS, POISSON, PRESETS
 from .connectors import CONNECTORS
 
@@ -373,6 +373,27 @@ SOURCES = {
             "https://roymech.org/Useful_Tables/Screws/Thread_tol.html",
         ),
     ),
+    "fiber_simplex_2mm": Source(
+        "datasheet",
+        "simplex fibre patch cord, Ø 2.0 mm: Rosenberger simplex cable 2.0 mm, ± 0.15 mm, 4.0 kg/km "
+        "(informative, read as ± 10 %)",
+        ("https://res.cloudinary.com/rdm/epim/DATA_SH_SIMPLEX_CABLES_PATCHCORD.PDF",),
+    ),
+    "lc_interface": Source(
+        "standard table",
+        "LC connector interface, IEC 61754-20:2012 (public preview): ferrule compression force 5.0 to 6.0 N "
+        "when the plug is mated; ferrule Ø 1.2485 to 1.2495 mm (grade 1)",
+        (
+            "https://standards.iteh.ai/catalog/standards/iec/8088f36d-124f-4d10-b0a6-a9a3fdabf8fe/iec-61754-20-2012",
+        ),
+    ),
+    "lc_latch": Source(
+        "estimate",
+        "geometry and torsion spring of an LC plug's latch, rate and travel of its ferrule's spring",
+        note="the interface standard's figure that places the latch was not available: a lug that snaps into "
+        "the adapter's window, holds a 20 N pull and lets go with the latch pressed (30 mN m); the spring's "
+        "rate is chosen, its force when mated is the standard's",
+    ),
     "fc_spring_rate": Source(
         "estimate",
         "rate and travel of an FC ferrule's spring",
@@ -408,6 +429,7 @@ DIAMETER = {  # preset: (source, range the source gives, mm) for the profile's d
     "bnc_coax": ("rg58", 4.83, 5.07),
     "coiled_handset": ("thin_cord", None, None),
     "fiber_fc": ("fiber_simplex", 2.8, 3.2),
+    "fiber_lc": ("fiber_simplex_2mm", 1.85, 2.15),
 }
 
 _PAIR = 2 * 32.7, 2 * 49.1  # two silicone wires, 14 or 12 AWG
@@ -437,6 +459,7 @@ WEIGHT = {  # preset: (source, range the source gives, g/m) for the linear densi
     "bnc_coax": ("rg58", 36.0, 40.0),
     "coiled_handset": ("thin_cord", None, None),
     "fiber_fc": ("fiber_simplex", 9.0, 10.0),
+    "fiber_lc": ("fiber_simplex_2mm", 3.6, 4.4),
 }
 
 FRICTION = {  # jacket: (source, range the source gives)
@@ -528,6 +551,12 @@ def _materials() -> list[Value]:
         Value("fc.KEY_WIDTH", fc.KEY_WIDTH * 1e3, "mm", "fc_interface", None, 2.14),
         Value("fc.SPRING_RATE", fc.SPRING_RATE * 1e-3, "N/mm", "fc_spring_rate"),
         Value("fc.FERRULE_TRAVEL", fc.FERRULE_TRAVEL * 1e3, "mm", "fc_spring_rate"),
+        Value("lc.SPRING_FORCE.min", lc.SPRING_FORCE[0], "N", "lc_interface", 5.0, 6.0),
+        Value("lc.SPRING_FORCE.max", lc.SPRING_FORCE[1], "N", "lc_interface", 5.0, 6.0),
+        Value("lc.FERRULE_RADIUS", lc.FERRULE_RADIUS * 2e3, "mm (Ø)", "lc_interface", 1.2485, 1.2495),
+        Value("lc.SPRING_RATE", lc.SPRING_RATE * 1e-3, "N/mm", "lc_latch"),
+        Value("lc.FERRULE_TRAVEL", lc.FERRULE_TRAVEL * 1e3, "mm", "lc_latch"),
+        Value("lc.LATCH_RATE", lc.LATCH_RATE, "N m/rad", "lc_latch"),
     ]
     for kind in ("external", "internal"):
         lo, hi = threads.clearance_range(kind, fc.PITCH, fc.MAJOR)

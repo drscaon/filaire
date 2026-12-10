@@ -19,6 +19,8 @@ compare equilibria.
 
 from __future__ import annotations
 
+import math
+
 import mujoco
 import numpy as np
 from scipy.spatial.transform import Rotation
@@ -217,7 +219,8 @@ def add_cable(spec, cable, prefix: str = "", dt: float = DT):
             j = c.add_joint(
                 name=f"{name}_joint",
                 type=kind,
-                axis=[0, 0, 1],
+                axis=list(m.axis),
+                pos=list(m.anchor),
                 stiffness=m.stiffness,
                 damping=max(m.damping, c_min),
                 armature=a,
@@ -225,7 +228,8 @@ def add_cable(spec, cable, prefix: str = "", dt: float = DT):
             j.frictionloss = m.friction
             if m.limits is not None:
                 j.limited = mujoco.mjtLimited.mjLIMITED_TRUE
-                j.range = list(m.limits)
+                # MjSpec reads a hinge's range in degrees (its compiler's default)
+                j.range = [math.degrees(x) for x in m.limits] if m.kind == "revolute" else list(m.limits)
             _inertial(c, m.body)
             add_hulls(spec, c, m.body.hulls, name, 0.4)
             for k in (1, 2, 3):

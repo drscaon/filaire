@@ -53,7 +53,7 @@ import numpy as np
 from pxr import Gf, Sdf, Usd, UsdGeom, UsdPhysics, UsdShade, Vt
 from scipy.spatial import ConvexHull
 
-from . import fc, threads
+from . import articulated
 from .cable import DAMPING_TIME, Cable, End, cable_color_rgb
 from .catalog import CONNECTOR_FRICTION, CONNECTOR_RESTITUTION, JACKETS, PRESETS
 from .connectors import (
@@ -368,8 +368,10 @@ def _end_variant(
 
 
 def _moving_part(stage, looks, base: str, body_path, end, part, mats) -> None:
-    """A moving part of an end (fc.MovingPart): a rigid body beside the end's Body, placed like it,
-    on a revolute or prismatic joint about or along the Body's +Z (its mate frame's axis)."""
+    """A moving part of an end (moving.MovingPart): a rigid body beside the end's Body, placed like it,
+    on a revolute or prismatic joint about or along one axis of the Body's frame (+Z: its mate
+    frame's axis; X: a latch's hinge), through the part's anchor. A revolute joint's limits are
+    written in degrees, as UsdPhysics asks."""
     path = f"{base}/{part.name}"
     x = UsdGeom.Xform.Define(stage, path)
     _xform(x, end.rotation, end.origin)
@@ -395,14 +397,17 @@ def _moving_part(stage, looks, base: str, body_path, end, part, mats) -> None:
         raise ValueError(f"unknown joint {part.joint!r}")
     drive.CreateTypeAttr(UsdPhysics.Tokens.force)
     drive.CreateTargetPositionAttr(0.0)  # the rest position: the spring's, for a sprung part
-    j.CreateAxisAttr(UsdPhysics.Tokens.z)
+    j.CreateAxisAttr(
+        {"X": UsdPhysics.Tokens.x, "Y": UsdPhysics.Tokens.y, "Z": UsdPhysics.Tokens.z}[part.axis]
+    )
     if part.limits is not None:
-        j.CreateLowerLimitAttr(float(part.limits[0]))
-        j.CreateUpperLimitAttr(float(part.limits[1]))
+        scale = 1 / DEG if part.joint == "revolute" else 1.0
+        j.CreateLowerLimitAttr(float(part.limits[0] * scale))
+        j.CreateUpperLimitAttr(float(part.limits[1] * scale))
     j.CreateBody0Rel().SetTargets([body_path])
     j.CreateBody1Rel().SetTargets([p.GetPath()])
-    for k in ("LocalPos0", "LocalPos1"):
-        getattr(j, f"Create{k}Attr")(Gf.Vec3f(0, 0, 0))
+    for k in ("LocalPos0", "LocalPos1"):  # the part is placed like the Body: the same anchor in both
+        getattr(j, f"Create{k}Attr")(Gf.Vec3f(*map(float, part.anchor)))
     for k in ("LocalRot0", "LocalRot1"):
         getattr(j, f"Create{k}Attr")(Gf.Quatf(1, 0, 0, 0))
     jp = j.GetPrim()
@@ -581,7 +586,8 @@ def drawn_values(c: Cable) -> dict:
         values[f"end_{end}_opening_m"] = [float(w * MM), float(h * MM)]
     for end, drawn in sorted(c.articulations.items()):  # an articulated plug: its spring, its thread
         values[f"end_{end}_spring_force_n"] = float(drawn["spring_force"])
-        values[f"end_{end}_thread_clearance_m"] = float(drawn["nut_clearance"])
+        if "nut_clearance" in drawn:
+            values[f"end_{end}_thread_clearance_m"] = float(drawn["nut_clearance"])
     return values
 
 
@@ -682,8 +688,8 @@ def socket_layout(keys: list[str], openings: dict | None = None) -> list[tuple[s
     R = np.c_[[-1.0, 0.0, 0.0], [0.0, 0.0, 1.0], [0.0, 1.0, 0.0]]  # X = -x, Y = up, Z = +y
     for key in keys:
         spec = with_opening(CONNECTORS[key], (openings or {}).get(key))
-        if spec.articulated == "fc":
-            lo, hi = merge([v[0] for v in fc.adapter(fc_adapter_clearance())["visuals"]]).bounds
+        if spec.articulated:
+            lo, hi = merge([v[0] for v in articulated.socket(spec.articulated)["visuals"]]).bounds
         else:
             lo, hi = part_mesh(receptacle_parts(spec, "panel")).bounds
         w = hi[0] - lo[0]
@@ -693,17 +699,13 @@ def socket_layout(keys: list[str], openings: dict | None = None) -> list[tuple[s
     return out
 
 
-def fc_adapter_clearance() -> float:
-    """The middle of an FC adapter's thread clearance band (6g), m."""
-    lo, hi = threads.clearance_range("external", fc.PITCH, fc.MAJOR)
-    return (lo + hi) / 2
-
-
-def _fc_socket(stage, sp, key, spec, R, origin, path, seed, clearance, clearance_drawn, physics) -> None:
-    """An FC adapter in a device face (fc.adapter), its thread clearance drawn or the middle one."""
+def _articulated_socket(
+    stage, sp, key, spec, R, origin, path, seed, clearance, clearance_drawn, physics
+) -> None:
+    """The fixed receptacle of an articulated family (articulated.socket): an FC adapter with its
+    thread clearance drawn or the middle one, an LC adapter."""
     drawn = clearance is not None and clearance_drawn
-    clearance = clearance if clearance is not None else fc_adapter_clearance()
-    a = fc.adapter(clearance)
+    a = articulated.socket(spec.articulated, clearance)
     x = UsdGeom.Xform.Define(stage, sp)
     write_identity(x.GetPrim(), name=key, preset=key, seed=seed if drawn else 0, identifier=f"./{path.name}")
     write_labels(x.GetPrim(), ("socket", key))
@@ -719,9 +721,9 @@ def _fc_socket(stage, sp, key, spec, R, origin, path, seed, clearance, clearance
         _collision_hulls(stage, f"{sp}/Collision", a["hulls"], mat)
     _attr(x.GetPrim(), "filaire:mass", _F.Float, float(a["mass"]))
     _attr(x.GetPrim(), "filaire:geometricKeying", _F.Token, keying_of(spec))
-    _attr(x.GetPrim(), "filaire:threadClearance", _F.Float, float(clearance))
-    _attr(x.GetPrim(), "filaire:threadPitch", _F.Float, float(fc.PITCH))
-    _attr(x.GetPrim(), "filaire:threadMajorDiameter", _F.Float, float(fc.MAJOR))
+    _attr(x.GetPrim(), "filaire:articulated", _F.Token, spec.articulated)
+    for name, value in a["attrs"].items():
+        _attr(x.GetPrim(), name, _F.Float, value)
     _mate_frame(stage, f"{sp}/MateFrame", spec, "receptacle", "panel")
 
 
@@ -754,8 +756,8 @@ def export_sockets(
     for key, R, origin in layout:
         spec = with_opening(CONNECTORS[key], openings.get(key))
         sp = f"/World/Sockets/{key}"
-        if spec.articulated == "fc":
-            _fc_socket(
+        if spec.articulated:
+            _articulated_socket(
                 stage, sp, key, spec, R, origin, path, seed, threads_drawn.get(key), clearance_drawn, physics
             )
             continue

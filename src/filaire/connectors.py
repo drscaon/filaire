@@ -1079,6 +1079,37 @@ CONNECTORS: dict[str, ConnectorSpec] = {
             "adapter 15 square, 15 long with a 4 mm flange, nut Ø9.7: fc_adapter_drawing (sources.py)",
         ],
     ),
+    "lc": ConnectorSpec(
+        key="lc",
+        label="LC/PC (fibre, latching)",
+        standard="IEC 61754-20",
+        gender="male",
+        keying="keyed",
+        articulated="lc",
+        # the housing (4.5 square) and the latch above it, what enters the adapter; the latch and
+        # the ferrule, bodies of their own, are in lc.py
+        layers=[Layer(0.0, 6.5, g2.union(g2.rect(4.5, 4.5), g2.rect(3.0, 1.2, 0.0, 2.85)))],
+        body=[(10.0, g2.rect(4.5, 4.5)), (20.0, g2.circle(4.2))],  # housing, boot
+        inline=None,
+        panel=(6.0, g2.rect(9.0, 9.0)),
+        clearance=0.05,
+        density=1300.0,
+        plug_name="LC/PC plug",
+        panel_name="LC adapter (device)",
+        color="#2a6ebb",
+        approximate=[
+            "housing 4.5 × 4.5 × 16.5, boot Ø4.2 to Ø2.6 over 20",
+            "latch: hinge 5.5 from the mating plane on the housing's top, plate 3 × 0.5 × 8 at 0.09 rad, "
+            "lug 2.4 wide, 0.75 high, 1 to 3 behind the hinge, its front a 1.4 mm ramp, its back leaning "
+            "back 0.22 mm at its top; torsion spring 0.02 N m/rad",
+            "ferrule spring rate 5 N/mm and travel 1.5 mm (the standard gives the force when mated)",
+            "adapter bore 4.6 wide, 5.6 high, window 3 long, stop 7.2 in, optical plane 9 in",
+            "device face 14 × 14",
+        ],
+        sources=[
+            "ferrule Ø1.2485 to 1.2495, ferrule force 5.0 to 6.0 N when mated: lc_interface (sources.py)",
+        ],
+    ),
 }
 
 

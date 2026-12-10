@@ -8,7 +8,7 @@ from pathlib import Path
 
 import numpy as np
 
-from . import fc, threads
+from . import articulated
 from .cable import Cable, build_cable
 from .catalog import PRESETS, end_connector
 from .centerline import LAYOUTS
@@ -171,20 +171,17 @@ def make_cable(
                 if var.clearance:
                     openings[end] = drawn_opening
 
-    # an articulated plug (FC): its nut's thread clearance in the 6H band (clearance aspect) and its
-    # ferrule's spring force in the standard's range (mating aspect), per end; the middle when off
+    # an articulated plug (FC, LC): its ferrule's spring force in the standard's range (mating aspect)
+    # and, for a threaded one, its nut's thread clearance in the 6H band (clearance aspect), per end
     articulations = {}
     rng_thread, rng_spring = _rng(seed, index, "thread"), _rng(seed, index, "spring")
     for end in ("a", "b"):
-        if not any(CONNECTORS[k].articulated for k, _ in map(end_connector, options[end]) if k):
+        kinds = [CONNECTORS[k].articulated for k, _ in map(end_connector, options[end]) if k]
+        kinds = [k for k in kinds if k]
+        if not kinds:
             continue
         u_thread, u_spring = float(rng_thread.uniform()), float(rng_spring.uniform())  # always drawn
-        lo, hi = threads.clearance_range("internal", fc.PITCH, fc.MAJOR)
-        f_lo, f_hi = fc.SPRING_FORCE
-        articulations[end] = {
-            "spring_force": f_lo + (u_spring if var.mating else 0.5) * (f_hi - f_lo),
-            "nut_clearance": lo + (u_thread if var.clearance else 0.5) * (hi - lo),
-        }
+        articulations[end] = articulated.draw(kinds[0], u_spring, u_thread, var.mating, var.clearance)
 
     return build_cable(
         name=f"{preset_key}_{index:03d}",
@@ -306,9 +303,10 @@ def socket_threads(keys: list[str], seed: int, var: Variations) -> dict:
     6g band of an external thread (the middle when the clearance aspect is off)."""
     out = {}
     for i, key in enumerate(keys):
-        if CONNECTORS[key].articulated:
+        kind = CONNECTORS[key].articulated
+        if kind in articulated.THREADED:
             u = float(_rng(seed, SOCKET_INDEX + i, "thread").uniform())  # always drawn: same stream
-            lo, hi = threads.clearance_range("external", fc.PITCH, fc.MAJOR)
+            lo, hi = articulated.thread_range(kind, "external")
             out[key] = lo + (u if var.clearance else 0.5) * (hi - lo)
     return out
 

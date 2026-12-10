@@ -1,0 +1,66 @@
+"""The connector families whose moving parts are bodies of their own, behind one interface.
+
+A family (ConnectorSpec.articulated) names its module: fc (a coupling nut screwed onto a thread, a
+sprung ferrule) or lc (a sprung latch, a sprung ferrule). What is drawn for a plug: the ferrule's
+spring force when mated, uniform over its standard's range (aspect mating), and, for a threaded
+family, its nut's thread clearance in the 6H band (aspect clearance); for a fixed receptacle, its
+thread clearance in the 6g band. The middle of each range when the aspect is off.
+"""
+
+from __future__ import annotations
+
+from . import fc, lc, threads
+
+MODULES = {"fc": fc, "lc": lc}
+THREADED = {"fc"}
+
+
+def spring_range(kind: str) -> tuple[float, float]:
+    return MODULES[kind].SPRING_FORCE
+
+
+def thread_range(kind: str, part: str) -> tuple[float, float]:
+    """The clearance band (m, radial per side) of a threaded family's nut ('internal') or barrel
+    ('external')."""
+    m = MODULES[kind]
+    return threads.clearance_range(part, m.PITCH, m.MAJOR)
+
+
+def draw(kind: str, u_spring: float, u_thread: float, mating: bool = True, clearance: bool = True) -> dict:
+    """What a plug of the family draws, from two uniform numbers (the middle when an aspect is off)."""
+    lo, hi = spring_range(kind)
+    out = {"spring_force": lo + (u_spring if mating else 0.5) * (hi - lo)}
+    if kind in THREADED:
+        lo, hi = thread_range(kind, "internal")
+        out["nut_clearance"] = lo + (u_thread if clearance else 0.5) * (hi - lo)
+    return out
+
+
+def nominal(kind: str) -> dict:
+    return draw(kind, 0.5, 0.5)
+
+
+def plug(kind: str, cable_color: str, drawn: dict) -> dict:
+    """{"frame": (visuals, hulls, mass, com, inertia), "moving": [moving.MovingPart]}."""
+    if kind == "fc":
+        return fc.plug(cable_color, drawn["spring_force"], drawn["nut_clearance"])
+    return lc.plug(cable_color, drawn["spring_force"])
+
+
+def socket(kind: str, clearance: float | None = None) -> dict:
+    """{"visuals", "hulls", "mass", "attrs"}: the fixed receptacle; clearance (m) for a threaded
+    family, None for the middle of its band."""
+    if kind == "fc":
+        if clearance is None:
+            lo, hi = thread_range(kind, "external")
+            clearance = (lo + hi) / 2
+        out = fc.adapter(clearance)
+        out["attrs"] = {
+            "filaire:threadClearance": float(clearance),
+            "filaire:threadPitch": float(fc.PITCH),
+            "filaire:threadMajorDiameter": float(fc.MAJOR),
+        }
+        return out
+    out = lc.adapter()
+    out["attrs"] = {}
+    return out

@@ -48,7 +48,8 @@ VARIATION_HELP = {
 # SimReady (PRV-66): a Filaire preset is an electrical cable, a fibre patch cord an optical fiber
 # cable (Wikidata, checked by hand); sockets are fixtures of the scene, not props, and are left out.
 SIMREADY = {"cable": ("electrical cable", "Q188447", (1.0, 0.0, 0.0))}
-SIMREADY_PRESETS = {"fiber_fc": ("optical fiber cable", "Q197961", (1.0, 0.0, 0.0))}
+FIBRE = ("optical fiber cable", "Q197961", (1.0, 0.0, 0.0))
+SIMREADY_PRESETS = {"fiber_fc": FIBRE, "fiber_lc": FIBRE}
 
 
 def _aspects(names):

@@ -23,8 +23,10 @@ Part of the [Filaire](../README.md) documentation.
   rate and travel are estimates, and the ferrule meets a rigid one (the other
   side's spring is not modelled). The seat in the screw check is the end of the
   plug's slide, not the contact alone (see [Physics](physics.md#mujoco-checks)).
-  The BNC's sleeve and the RJ45 latch still move with their plug; articulating
-  them, and the ST, SC, LC, DisplayPort and SATA plugs, comes next.
+  The LC plug's latch geometry and stiffness are estimates (the standard's
+  figure that places it was not available). The BNC's sleeve and the RJ45
+  latch still move with their plug; articulating them, and the ST, SC,
+  DisplayPort and SATA plugs, comes next.
 - **Elastic, straight rest shape.** No plastic set (a real cable keeps its
   coils), no initial tension in coiled cords, no knots.
 - **Isaac Sim not tested here.** The files follow the standard `UsdPhysics`
