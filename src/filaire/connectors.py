@@ -1110,6 +1110,45 @@ CONNECTORS: dict[str, ConnectorSpec] = {
             "ferrule Ø1.2485 to 1.2495, ferrule force 5.0 to 6.0 N when mated: lc_interface (sources.py)",
         ],
     ),
+    "sc": ConnectorSpec(
+        key="sc",
+        label="SC/PC (fibre, push-pull)",
+        standard="IEC 61754-4",
+        gender="male",
+        keying="keyed",
+        articulated="sc",
+        # the inner housing's front, then the grip (7.4 × 9.0) and its key: what enters the adapter;
+        # the grip, the ferrule and the adapter's latch arms are bodies of their own (sc.py)
+        layers=[
+            Layer(0.0, 1.5, g2.rect(5.4, 5.4)),
+            Layer(1.5, 8.0, g2.union(g2.rect(7.4, 9.0), g2.rect(2.0, 0.6, 0.0, 4.8))),
+        ],
+        body=[
+            (8.0, g2.rect(7.4, 9.0)),
+            (4.0, g2.rect(5.4, 5.4)),
+            (28.0, g2.circle(6.0)),
+        ],  # grip, housing, boot
+        inline=None,
+        panel=(6.0, g2.rect(12.8, 11.0)),
+        clearance=0.05,
+        density=1300.0,
+        plug_name="SC/PC plug",
+        panel_name="SC adapter (device)",
+        color="#2a6ebb",
+        approximate=[
+            "inner housing 5.4 square, 20 long, recesses 4.4 wide from 4 to 6 whose catch leans back 25°, "
+            "front chamfered from 7 to 8",
+            "grip 7.4 × 9.0 × 14.5, 1.8 mm of travel, slots 3.8 wide from 3 to 6.5 with two bars 0.6 wide, "
+            "key 2 × 0.6",
+            "latch arms hinged 4.1 from the axis, 12 deep, torsion spring 0.25 N m/rad each; hooks 2.4 wide, "
+            "catch 0.6, ears beside them",
+            "ferrule spring rate 10 N/mm and travel 2 mm (the standard gives the force when mated)",
+            "adapter bore 10.8 × 9.1, stop 8.6 in, optical plane 10 in; device face 16 × 16",
+        ],
+        sources=[
+            "ferrule Ø2.5, ferrule force 7.8 to 11.8 N when mated: sc_interface (sources.py)",
+        ],
+    ),
 }
 
 

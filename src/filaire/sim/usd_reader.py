@@ -235,5 +235,11 @@ def read_sockets(path: str | Path) -> dict:
             for a in p.GetAttributes()
             if a.GetName().startswith("filaire:")
         }
-        out[prim.GetName()] = {"rotation": R, "position": t, "hulls": hulls, "attrs": attrs}
+        out[prim.GetName()] = {
+            "rotation": R,
+            "position": t,
+            "hulls": hulls,
+            "attrs": attrs,
+            "moving": _moving(prim, prim, cache),  # its own moving parts (an SC adapter's latch arms)
+        }
     return out

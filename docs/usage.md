@@ -57,6 +57,7 @@ other ends…).
 | Telephone | `coiled_handset` | coil Ø8.5 mm of Ø2.8 mm wire, straight 4–8 cm leads | RJ9 plug | RJ9 plug |
 | Fibre optics | `fiber_fc` | round Ø3 mm simplex, LSZH | FC/PC plug (articulated: nut and sprung ferrule) | FC/PC plug |
 | | `fiber_lc` | round Ø2 mm simplex, LSZH | LC/PC plug (articulated: latch and sprung ferrule) | LC/PC plug |
+| | `fiber_sc` | round Ø3 mm simplex, LSZH | SC/PC plug (articulated: grip and sprung ferrule; the adapter's arms too) | SC/PC plug |
 
 Every cable also carries `cut` and `stripped` variants on both ends, and any
 other variant forced with `--end-a` / `--end-b`. Diameters and densities

@@ -61,7 +61,7 @@ cord, FC and LC fibre patch cords; imported from the OpenUSD files into Blender 
   slack random curve or coiled on the floor.
 - Puts on **each end, independently**, a connector plug, a receptacle on a
   cable (the female end of an extension or a coupler), a clean cut or a
-  stripped end with the cores out: 31 connector families, 50 end variants,
+  stripped end with the cores out: 32 connector families, 51 end variants,
   any of them on any cable.
 - Models the cable as a **Kirchhoff rod**: rigid segments of 1.5 cable
   widths, joints with twist and bending springs `G·J / L` and `E·I / L`
@@ -79,6 +79,9 @@ cord, FC and LC fibre patch cords; imported from the OpenUSD files into Blender 
   the standard sets (7.8 to 11.8 N), drawn per plug with the threads' fit.
   An LC fibre plug's latch is a sprung lever on a hinge: pushed in, it snaps
   into the adapter's window and holds; pressed, it lets the plug out.
+  An SC fibre plug's grip slides on its housing, and the adapter's two latch
+  arms are sprung bodies of their own: they hold the plug when the cable is
+  pulled and let it go when the grip is.
 - Exports **OpenUSD**: one rigid body per segment and per connector, each
   with *one* visual mesh (so every DCC imports one object per body), mass,
   centre of mass and inertia, convex collision parts, joints with drives,
@@ -96,8 +99,9 @@ cord, FC and LC fibre patch cords; imported from the OpenUSD files into Blender 
   bayonet's lock: pushed in, turned, then pulled, unplugging at the
   extraction force drawn for a USB-C, USB-A or HDMI port within its
   datasheet's limits, an FC plug screwed on by its nut and off again,
-  its ferrule's spring at the force drawn for it, and an LC plug latched,
-  pulled, then released by pressing its latch.
+  its ferrule's spring at the force drawn for it, an LC plug latched,
+  pulled, then released by pressing its latch, and an SC plug held by its
+  adapter's arms when pulled by the cable and freed when pulled by the grip.
 - **A Blender add-on** (`filaire blender-addon`): rigid bodies and
   constraints set up on every USD import, and the same drop check in
   Blender (`filaire blender-test`).
@@ -111,7 +115,7 @@ stands, as on the [Primvaria engine matrix](https://primvaria.com/#engines):
 |---|---|
 | OpenUSD validators (`usdchecker`) | **tested**: every preset, with and without physics, in CI |
 | Blender | **tested**: every preset dropped through the add-on (`filaire blender-test`) |
-| MuJoCo | **tested**: drop, cantilever sag, coil, insertion of every preset, screwing of the FC plug, latching of the LC plug (`filaire sim-test`) |
+| MuJoCo | **tested**: drop, cantilever sag, coil, insertion of every preset, screwing of the FC plug, latching of the LC and SC plugs (`filaire sim-test`) |
 | NVIDIA Isaac Sim (PhysX) | not tested yet (needs an NVIDIA RTX GPU); `UsdPhysics` joints, PhysX settings in a layer over each file |
 
 ## Installation
@@ -230,7 +234,7 @@ Conventions and continuous integration: [Development](https://github.com/drscaon
 | Page | What it holds |
 |---|---|
 | [Usage in depth](https://github.com/drscaon/filaire/blob/main/docs/usage.md) | Every option of `filaire generate` and the preset list. |
-| [Connectors](https://github.com/drscaon/filaire/blob/main/docs/connectors.md) | The 31 connector families and their end variants: dimensions, sources, keying, and what is simplified. |
+| [Connectors](https://github.com/drscaon/filaire/blob/main/docs/connectors.md) | The 32 connector families and their end variants: dimensions, sources, keying, and what is simplified. |
 | [OpenUSD layout and contract](https://github.com/drscaon/filaire/blob/main/docs/openusd.md) | How a cable is laid out in the file, the ground and physics scene, and what the Primvaria contract writes on every cable. |
 | [What each cable draws](https://github.com/drscaon/filaire/blob/main/docs/variation.md) | How every drawn value follows its preset, and every preset's numbers, checked by a test against what the generator draws. |
 | [Sources of the physical values](https://github.com/drscaon/filaire/blob/main/docs/sources.md) | Where every diameter, weight, stiffness and friction comes from (a cable datasheet, a table, or an estimate and what it rests on), checked by a test. Standards are used for their numbers only: [How the suite uses standards](https://github.com/drscaon/primvaria/blob/main/docs/standards.md). |

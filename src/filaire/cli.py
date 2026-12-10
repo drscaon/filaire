@@ -49,7 +49,7 @@ VARIATION_HELP = {
 # cable (Wikidata, checked by hand); sockets are fixtures of the scene, not props, and are left out.
 SIMREADY = {"cable": ("electrical cable", "Q188447", (1.0, 0.0, 0.0))}
 FIBRE = ("optical fiber cable", "Q197961", (1.0, 0.0, 0.0))
-SIMREADY_PRESETS = {"fiber_fc": FIBRE, "fiber_lc": FIBRE}
+SIMREADY_PRESETS = {"fiber_fc": FIBRE, "fiber_lc": FIBRE, "fiber_sc": FIBRE}
 
 
 def _aspects(names):
