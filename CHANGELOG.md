@@ -6,6 +6,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.10.0b1] - 2026-12-11 (beta)
+
 ### Added
 
 - Two new connector families, articulated: DisplayPort (`dp`, standard, latching) and the SATA signal connector (`sata`, 7 positions, latching), with the presets `displayport` and `sata_data`. The DisplayPort plug's two latch arms are sprung bodies on `UsdPhysics.RevoluteJoint`s at their back, their hooks standing up through the shell, and its release button a sprung body on a `UsdPhysics.PrismaticJoint` whose stem presses both arms; its receptacle has the two latch holes, and the latch holds the published 49 N. The SATA cable connector's latch spring is fixed at its front, its two shoulders snapping up into depressions under the device connector's top cover, its tab pressed down to release it, as on a latching SATA connector (US 7083459 B1); its strength has no public figure and the check pulls with 20 N. The MuJoCo check `latch` presses a plug's release button where it has one.
