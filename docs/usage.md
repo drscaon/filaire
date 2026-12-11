@@ -40,6 +40,8 @@ other ends…).
 | | `ethernet` | round Ø5.4 mm, 4 pairs | RJ45 plug (articulated: sprung latch) | RJ45 plug, RJ45 coupler |
 | | `hdmi` | round Ø7.3 mm | HDMI plug | HDMI plug, HDMI receptacle (extension) |
 | | `vga` | round Ø9.0 mm, three coax lines | DE-15 male | DE-15 male, DE-15 female (extension) |
+| | `displayport` | round Ø7.3 mm | DisplayPort plug (articulated: latch arms and release button) | DisplayPort plug |
+| | `sata_data` | flat 7 × 1.2 mm, 1.6 mm thick (twinax) | SATA cable connector (articulated: latch spring) | SATA cable connector |
 | | `db25` | round Ø8.4 mm, shielded, 25 cores | DB-25 female | DB-25 female, DB-25 male (extension) |
 | Audio | `audio_jack` | round Ø3.5 mm | 3.5 mm plug | 3.5 mm plug, 3.5 mm socket (extension) |
 | | `xlr_mic` | round Ø6.0 mm | XLR3 female | XLR3 male |

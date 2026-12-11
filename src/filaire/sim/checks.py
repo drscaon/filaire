@@ -33,7 +33,7 @@ import mujoco
 import numpy as np
 from pxr import Usd
 
-from .. import rj45, sata
+from .. import dp, rj45, sata
 from .mujoco_model import add_hulls, cable_model, chain_model, coarsen
 from .usd_reader import cable_paths, end_options, read_cable, read_sockets
 
@@ -451,8 +451,12 @@ def push_pull_check(plug, receptacle) -> dict:
     }
 
 
-def latch_check(plug, receptacle_hulls, press: float = 0.03, pull: float = 20.0) -> dict:
-    """Latch an articulated plug (LC, RJ45) into its receptacle, pull it, then press its latch and pull.
+def latch_check(
+    plug, receptacle_hulls, press: float = 0.03, pull: float = 20.0, press_button: float = 5.0
+) -> dict:
+    """Latch an articulated plug (LC, RJ45, SATA, DisplayPort) into its receptacle, pull it, then press
+    its latch and pull. A plug with a release button (DisplayPort) is released by pressing the button
+    with `press_button` N, which presses its latch arms; the others by a torque on the latch.
 
     A plug with no sprung ferrule (RJ45) has nothing pushing it back: it is latched where a pull of
     2 N draws it back to, the latch's shoulder against the recess's edge; it must then hold `pull` N.
@@ -480,14 +484,16 @@ def latch_check(plug, receptacle_hulls, press: float = 0.03, pull: float = 20.0)
     _explicit(b, plug.mass, plug.inertia)
     add_hulls(spec, b, plug.mate_hulls, "plug", 0.2)
     names = _moving_parts(spec, b, plug)
-    act = spec.add_actuator(name="press", target=names["revolute"][0], trntype=mujoco.mjtTrn.mjTRN_JOINT)
+    button = next((m for m in plug.moving if m.body.name == "Button"), None)
+    target = f"{button.body.name.lower()}_joint" if button is not None else names["revolute"][0]
+    act = spec.add_actuator(name="press", target=target, trntype=mujoco.mjtTrn.mjTRN_JOINT)
     act.gaintype = mujoco.mjtGain.mjGAIN_FIXED
     act.gainprm[0] = 1.0
     model = spec.compile()
     data = mujoco.MjData(model)
     q = model.joint("slide").qposadr[0]
-    fer = names["prismatic"][1] if "prismatic" in names else None
-    fq = model.joint(names["prismatic"][0]).qposadr[0] if fer is not None else None
+    fer = next((m for m in plug.moving if m.body.name == "Ferrule"), None)
+    fq = model.joint("ferrule_joint").qposadr[0] if fer is not None else None
     body = model.body("plug").id
     data.qpos[q] = start
     phases = (
@@ -495,7 +501,7 @@ def latch_check(plug, receptacle_hulls, press: float = 0.03, pull: float = 20.0)
         ("let go", 0.6, lambda t: max(0.0, 15.0 - 50.0 * t), 0.0),  # a hand lets go in 0.3 s
         ("seated", 0.5, lambda t: -min(2.0, 20.0 * t), 0.0),  # no spring: drawn back to its shoulder
         ("pulled", 1.0 + pull / 40.0, lambda t: -min(pull, 40.0 * t), 0.0),
-        ("pressed", 1.0, lambda t: -3.0, -press),
+        ("pressed", 1.0, lambda t: -3.0, -(press_button if button is not None else press)),
     )
     out = {}
     for name, seconds, force, torque in phases:
@@ -781,9 +787,9 @@ def run_folder(
             )
             continue
         kind = sock["attrs"].get("filaire:articulated")
-        if kind in ("rj45", "sata"):  # latched (rj45.py, sata.py), at its strength
+        if kind in ("rj45", "sata", "dp"):  # latched (rj45.py, sata.py, dp.py), at its strength
             plug.moving = cab.ends[side][0].moving
-            strength = rj45.LATCHED_MIN if kind == "rj45" else sata.LATCH_STRENGTH
+            strength = {"rj45": rj45.LATCHED_MIN, "sata": sata.LATCH_STRENGTH, "dp": dp.LATCHED_MIN}[kind]
             s = latch_check(plug, sock["hulls"], pull=strength)
             res = {"latch": s}
             log(

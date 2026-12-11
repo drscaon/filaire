@@ -181,6 +181,24 @@ Part of the [Filaire](../README.md) documentation.
 | `PRESETS.vga.lengths.1` | 1 | m |  | [retail_lengths](#retail_lengths) |
 | `PRESETS.vga.lengths.1.8` | 1.8 | m |  | [retail_lengths](#retail_lengths) |
 | `PRESETS.vga.lengths.5` | 5 | m |  | [retail_lengths](#retail_lengths) |
+| `PRESETS.displayport.profile.d` | 7.3 | mm | 7.3 to 7.5 | [dp_cable](#dp_cable) |
+| `PRESETS.displayport.linear_density.min` | 50 | g/m | to 61.33 | [dp_cable](#dp_cable) |
+| `PRESETS.displayport.linear_density.max` | 60 | g/m | to 61.33 | [dp_cable](#dp_cable) |
+| `PRESETS.displayport.youngs_modulus.min` | 80 | MPa |  | [stiffness](#stiffness) |
+| `PRESETS.displayport.youngs_modulus.max` | 160 | MPa |  | [stiffness](#stiffness) |
+| `PRESETS.displayport.tolerance` | 0.01 |  |  | [length_tolerance](#length_tolerance) |
+| `PRESETS.displayport.lengths.1` | 1 | m |  | [retail_lengths](#retail_lengths) |
+| `PRESETS.displayport.lengths.2` | 2 | m |  | [retail_lengths](#retail_lengths) |
+| `PRESETS.displayport.lengths.3` | 3 | m |  | [retail_lengths](#retail_lengths) |
+| `PRESETS.sata_data.profile.pitch` | 1.2 | mm |  | [sata_cable](#sata_cable) |
+| `PRESETS.sata_data.profile.thickness` | 1.6 | mm |  | [sata_cable](#sata_cable) |
+| `PRESETS.sata_data.linear_density.min` | 15 | g/m |  | [sata_cable](#sata_cable) |
+| `PRESETS.sata_data.linear_density.max` | 22 | g/m |  | [sata_cable](#sata_cable) |
+| `PRESETS.sata_data.youngs_modulus.min` | 100 | MPa |  | [stiffness](#stiffness) |
+| `PRESETS.sata_data.youngs_modulus.max` | 250 | MPa |  | [stiffness](#stiffness) |
+| `PRESETS.sata_data.tolerance` | 0.01 |  |  | [length_tolerance](#length_tolerance) |
+| `PRESETS.sata_data.lengths.0.5` | 0.5 | m |  | [retail_lengths](#retail_lengths) |
+| `PRESETS.sata_data.lengths.1` | 1 | m |  | [retail_lengths](#retail_lengths) |
 | `PRESETS.m8_sensor.profile.d` | 4.5 | mm | 4.275 to 4.725 | [murr_m8](#murr_m8) |
 | `PRESETS.m8_sensor.linear_density.min` | 32.01 | g/m | 32.01 to 33 | [murr_m8](#murr_m8) |
 | `PRESETS.m8_sensor.linear_density.max` | 33 | g/m | 32.01 to 33 | [murr_m8](#murr_m8) |
@@ -379,6 +397,14 @@ Part of the [Filaire](../README.md) documentation.
 | `CONNECTORS.m8a4.clearance` | 0.1 | mm |  | [connector_body](#connector_body) |
 | `CONNECTORS.bnc.density` | 4500 | kg/m³ |  | [connector_body](#connector_body) |
 | `CONNECTORS.bnc.clearance` | 0.1 | mm |  | [connector_body](#connector_body) |
+| `CONNECTORS.dp.density` | 1400 | kg/m³ |  | [connector_body](#connector_body) |
+| `CONNECTORS.dp.clearance` | 0.06 | mm |  | [connector_body](#connector_body) |
+| `CONNECTORS.dp.mating.insertion.max` | 44.1 | N |  | [dp_mating](#dp_mating) |
+| `CONNECTORS.dp.mating.latched_min` | 49 | N |  | [dp_mating](#dp_mating) |
+| `CONNECTORS.sata.density` | 1400 | kg/m³ |  | [connector_body](#connector_body) |
+| `CONNECTORS.sata.clearance` | 0.06 | mm |  | [connector_body](#connector_body) |
+| `CONNECTORS.sata.mating.insertion.max` | 45 | N |  | [sata_mating](#sata_mating) |
+| `CONNECTORS.sata.mating.extraction.min` | 10 | N |  | [sata_mating](#sata_mating) |
 | `CONNECTORS.fc.density` | 6000 | kg/m³ |  | [connector_body](#connector_body) |
 | `CONNECTORS.fc.clearance` | 0.1 | mm |  | [connector_body](#connector_body) |
 | `CONNECTORS.lc.density` | 1300 | kg/m³ |  | [connector_body](#connector_body) |
@@ -412,6 +438,15 @@ Part of the [Filaire](../README.md) documentation.
 | `st.SPRING_FORCE.max` | 11.8 | N |  | [st_estimate](#st_estimate) |
 | `st.SPRING_RATE` | 10 | N/mm |  | [st_estimate](#st_estimate) |
 | `st.TURN` | 90 | degrees |  | [st_estimate](#st_estimate) |
+| `dp.WIDTH` | 16.1 | mm | 16.1 to 16.1 | [dp_shell](#dp_shell) |
+| `dp.HEIGHT` | 4.76 | mm | 4.76 to 4.76 | [dp_shell](#dp_shell) |
+| `dp.LATCHED_MIN` | 49 | N | 49 to 49 | [dp_mating](#dp_mating) |
+| `dp.ARM_RATE` | 0.02 | N m/rad |  | [dp_latch](#dp_latch) |
+| `dp.CHAMFER` | 1.5 | mm |  | [dp_latch](#dp_latch) |
+| `sata.PITCH` | 1.27 | mm | 1.27 to 1.27 | [sata_pitch](#sata_pitch) |
+| `sata.LATCH_RATE` | 0.01 | N m/rad |  | [sata_latch](#sata_latch) |
+| `sata.REST` | 0.12 | rad |  | [sata_latch](#sata_latch) |
+| `sata.LATCH_STRENGTH` | 20 | N |  | [sata_latch](#sata_latch) |
 | `threads.clearance_range.external.min (M8 × 0.75)` | 0.015 | mm |  | [thread_fit](#thread_fit) |
 | `threads.clearance_range.external.max (M8 × 0.75)` | 0.0609546 | mm |  | [thread_fit](#thread_fit) |
 | `threads.clearance_range.internal.min (M8 × 0.75)` | 0.015 | mm |  | [thread_fit](#thread_fit) |
@@ -450,6 +485,8 @@ Part of the [Filaire](../README.md) documentation.
 | `m8a3` | IEC 61076-2-104 | thread M8 × 1, nut SW9, IEC 61076-2-104: https://docs.rs-online.com/d63c/A700000016092333.pdf | insert Ø5.8; key 1.0; pins on Ø3.5; nut as a ring Ø9 / bore Ø8.2; body Ø10 |
 | `m8a4` | IEC 61076-2-104 | thread M8 × 1, nut SW9, IEC 61076-2-104: https://docs.rs-online.com/d63c/A700000016092333.pdf | insert Ø5.8; key 1.0; pins on Ø3.5; nut as a ring Ø9 / bore Ø8.2; body Ø10 |
 | `bnc` | IEC 61169-8 | interface (barrel 9.78–9.91, sleeve ≥ 10.52 inside, pin 1.32–1.37, 1/4 turn): https://www.chipfind.net/static/pdf/amphenol/bnc_coaxial_connectors.pdf; coupling nut Ø14.50: https://www.milestek.com/media/descriptions/productspecs/MTCN0001.pdf | studs Ø2.1, 5.5 from the jack's front, out to Ø12.6; slot 2.4 wide, entry 4.95 deep; barrel 9.9 × 11.5; crimp ferrule Ø8.6 × 8, boot Ø7.2 × 14 |
+| `dp` | VESA DisplayPort (standard connector) | shell 16.10 × 4.76: https://dtsheet.com/doc/1419298/display-port-and-mini-display-port; two metal latches (left, right) in the plug: https://www.tti.com/content/dam/ttiinc/manufacturers/molex/doc/molex-displayport-interconnect-system-datasheet-specification.pdf | chamfer 1.5 at one bottom corner (the D shape); 8.5 into the receptacle; overmold 20 × 8 × 28; latch arms 1.2 wide at ±5.55, their roots 12 behind the receptacle's face, hooks 0.9 high; their springs; the release button and its spring (dp.py); receptacle: shell walls 0.4, latch holes 1.8 × 2.2, its back (dp.py) |
+| `sata` | Serial ATA (signal segment, 1.27 mm pitch) | pitch 1.27 (7 positions): https://docs.rs-online.com/5ea2/A700000013663725.pdf; latch: a spring fixed at the front, shoulders up into depressions under the mating connector's top cover, a release tab pressed down: https://patents.google.com/patent/US7083459 | housing 10 × 4.2, 7 into the device connector; overmold 11 × 5 × 14; tongue 7.8 × 1.0 with an L-shaped key 0.7 × 2.4 at one end; latch spring 6 wide, 9 long, 0.3 thick, its root 1 mm behind the front; two shoulders 1.2 wide, 0.8 high; its spring (sata.py); device connector: walls, top cover with two depressions, back wall (sata.py); latch strength 20 N in the check (no public figure found) |
 | `fc` | IEC 61754-13 | thread M8 × 0.75, ferrule Ø2.5, key: https://en.wikipedia.org/wiki/Optical_fiber_connector; ferrule force 7.8 to 11.8 N when mated (IEC 60874-19-1 / 61754-13), key width ≤ 2.14 mm: https://trigopi.com/wp-content/uploads/2024/10/FC_Connector_datasheet.pdf; adapter 15 square, 15 long with a 4 mm flange, nut Ø9.7: fc_adapter_drawing (sources.py) | ferrule spring rate 10 N/mm and travel 1.5 mm (the standard gives the force when mated); ferrule length 10, nose Ø4 × 2 around Ø2.6, key 2.0 × 0.65 on it; shoulder Ø6.4 × 1, body Ø6.4 × 8, boot Ø6.8 to Ø3.8 over 31; nut 7 long, its thread 4 long, its lip bore Ø6.8; adapter bore Ø4.2, keyway 60° wide and 2.5 deep, sleeve bore Ø2.53 from 2.6 deep; adapter flange 15 × 15 × 4, device face 24 × 24 × 16 |
 | `lc` | IEC 61754-20 | ferrule Ø1.2485 to 1.2495, ferrule force 5.0 to 6.0 N when mated: lc_interface (sources.py) | housing 4.5 × 4.5 × 16.5, boot Ø4.2 to Ø2.6 over 20; latch: hinge 5.5 from the mating plane on the housing's top, plate 3 × 0.5 × 8 at 0.09 rad, lug 2.4 wide, 0.75 high, 1 to 3 behind the hinge, its front a 1.4 mm ramp, its back leaning back 0.22 mm at its top; torsion spring 0.02 N m/rad; ferrule spring rate 5 N/mm and travel 1.5 mm (the standard gives the force when mated); adapter bore 4.6 wide, 5.6 high, window 3 long, stop 7.2 in, optical plane 9 in; device face 14 × 14 |
 | `sc` | IEC 61754-4 | ferrule Ø2.5, ferrule force 7.8 to 11.8 N when mated: sc_interface (sources.py) | inner housing 5.4 square, 20 long, recesses 4.4 wide from 4 to 6 whose catch leans back 25°, front chamfered from 7 to 8; grip 7.4 × 9.0 × 14.5, 1.8 mm of travel, slots 3.8 wide from 3 to 6.5 with two bars 0.6 wide, key 2 × 0.6; latch arms hinged 4.1 from the axis, 12 deep, torsion spring 0.25 N m/rad each; hooks 2.4 wide, catch 0.6, ears beside them; ferrule spring rate 10 N/mm and travel 2 mm (the standard gives the force when mated); adapter bore 10.8 × 9.1, stop 8.6 in, optical plane 10 in; device face 16 × 16 |
@@ -494,6 +531,14 @@ Part of the [Filaire](../README.md) documentation.
 - <a id="jack35_socket"></a>**jack35_socket** (datasheet): 3.5 mm socket bore Ø3.60 mm (Same Sky SJ3-35083D, Adam Tech ASJ series) for a Ø3.5 mm plug (nominal, no tolerance given). <https://www.digikey.com/en/products/detail/same-sky-formerly-cui-devices/SJ3-35083D-TR/24627981>, <https://zenode.ai/parts/pxm2n5epom>
 - <a id="connector_body"></a>**connector_body** (estimate): effective density of a connector (plastic body with metal parts) and its clearance in its receptacle (where no opening is published: around the outline; else inside and at the tip). Estimate: between plastic (1.0 to 1.4 g/cm³) and brass or steel, by the share of metal: 1.2 to 1.4 g/cm³ for moulded plugs, 2.2 to 2.5 for metal-shelled ones, 4.5 for a BNC; clearances of 0.05 to 0.3 mm, tighter for the small precise connectors.
 - <a id="strip"></a>**strip** (estimate): length of insulated core and of bare copper at a stripped end. Estimate: 12 mm of core out of the jacket and 6 mm of bare copper, as for a screw terminal.
+- <a id="dp_mating"></a>**dp_mating** (datasheet): Molex DisplayPort 47271/47272: insertion force 44.1 N max, withdrawal 9.8 to 39.2 N (without latch), latch strength pull force 49.0 N min. <https://www.tti.com/content/dam/ttiinc/manufacturers/molex/doc/molex-displayport-interconnect-system-datasheet-specification.pdf>
+- <a id="dp_shell"></a>**dp_shell** (datasheet): Adam Tech DPC DisplayPort receptacles: opening 16.10 × 4.76 mm. <https://dtsheet.com/doc/1419298/display-port-and-mini-display-port>
+- <a id="dp_latch"></a>**dp_latch** (estimate): the DisplayPort latch arms, hooks and release button, their springs, the chamfer and the receptacle's depth. Estimate: the plug has two metal latches, left and right, and a release on its cover (Molex 47271); their sizes are not in the public datasheets.
+- <a id="dp_cable"></a>**dp_cable** (datasheet): DisplayPort 1.2 cables, 28 AWG: StarTech DISPL2M, O.D. 7.3 mm; StarTech DP12-CABLE-10FTW, O.D. 7.5 mm, 184 g for 3 m with its connectors. <https://docs.rs-online.com/7ae6/A700000015091652.pdf>, <https://docs.rs-online.com/049a/A700000013471659.pdf>
+- <a id="sata_mating"></a>**sata_mating** (datasheet): Molex SATA signal cable assemblies (with and without latch): mating force 45 N max, unmating force 10 N min. <https://issuu.com/molex/docs/mx10_i/2>
+- <a id="sata_pitch"></a>**sata_pitch** (datasheet): TE SATA receptacle (cable-to-board, 7 + 15 positions): 1.27 mm centerline (pitch). <https://docs.rs-online.com/5ea2/A700000013663725.pdf>
+- <a id="sata_latch"></a>**sata_latch** (estimate): the SATA latch spring: its size, rest angle, spring and shoulders, and the strength the check pulls with. Estimate: the arrangement is that of a latching connector patent: a spring fixed at the housing's front, shoulders pointing up into depressions under the mating connector's top cover, a release tab pressed down; no public figure for the sizes or the latch strength was found, so the check pulls with 20 N, twice the published least unmating force without a latch. <https://patents.google.com/patent/US7083459>
+- <a id="sata_cable"></a>**sata_cable** (estimate): width, thickness and weight of a flat SATA twinax data cable. Estimate: 3M 5602: 26 AWG solid wire in differential pairs, up to 1 m; from the cross-section: 4 signal and 3 drain wires about 1.2 mm apart, 1.6 mm thick, copper (8.96 g/cm³) and a foamed dielectric and PVC jacket (0.9 to 1.4 g/cm³). <https://www.mouser.com/new/3m/3m-5602-cable-assemblies>
 - <a id="fiber_simplex"></a>**fiber_simplex** (datasheet): simplex fibre patch cord, Ø 3.0 mm: Prysmian UCFIBRE simplex D42, 3.0 ± 0.1 mm, nominal 10 kg/km; Rosenberger simplex cable 3.0 mm, ± 0.2 mm, 9.0 kg/km (informative). <https://www.prysmian.com/sites/www.prysmian.com/files/media/documents/D42_e_0.pdf>, <https://res.cloudinary.com/rdm/epim/DATA_SH_SIMPLEX_CABLES_PATCHCORD.PDF>
 - <a id="fc_interface"></a>**fc_interface** (standard table): FC-PC connector interface, IEC 61754-13:2024 (public preview): ferrule compression force 7.8 to 11.8 N when the plug is mated; thread M8 × 0.75 and ferrule Ø 2.5 mm; plug key at most 2.14 mm wide (FC/PC). <https://standards.iteh.ai/catalog/standards/iec/1aa34a6b-a23b-4c3b-9aee-eedeb56c941e/iec-61754-13-2024>, <https://en.wikipedia.org/wiki/FC_connector>
 - <a id="thread_fit"></a>**thread_fit** (standard table): ISO 965-1 fit of a metric thread, 6g external in 6H internal, from its public formulas: position g (15 + 11 P) um below the basic profile, grade 6 pitch-diameter band 90 P^0.4 d^0.1 um (external), 1.32 times that (internal); the same computation as Quincaillerie's fits.py. <https://online.flippingbook.com/view/954046886/678/>, <https://roymech.org/Useful_Tables/Screws/Thread_tol.html>

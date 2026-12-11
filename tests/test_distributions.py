@@ -207,7 +207,7 @@ def test_socket_threads_drawn_as_declared():
     """An articulated fixed receptacle (the FC adapter) draws its barrel's thread clearance uniformly
     over the 6g band; with the clearance aspect off, the middle."""
     keys = [k for k in CONNECTORS if CONNECTORS[k].articulated in articulated.SOCKETS]
-    assert keys == ["rj45", "fc", "lc", "sc", "st"]
+    assert keys == ["rj45", "dp", "sata", "fc", "lc", "sc", "st"]
     lo, hi = threads.clearance_range("external", fc.PITCH, fc.MAJOR)
     v = np.array([generator.socket_threads(keys, seed, generator.Variations())["fc"] for seed in range(N)])
     assert lo <= v.min() and v.max() <= hi

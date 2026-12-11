@@ -397,6 +397,10 @@ _BNC_CROSS = g2.rotate(g2.rect(16.0, _BNC_SLOT), _BNC_ENTRY)  # both slots, acro
 _BNC_ARC = g2.union(  # each slot's turn: from its entry, 90° clockwise in the plug's frame
     *(g2.rotate(g2.rect(16.0, _BNC_SLOT), _BNC_ENTRY - a) for a in np.linspace(0.0, 90.0, 46))
 )
+# the DisplayPort shell: 16.10 × 4.76 with one bottom corner cut (dp.py)
+_DP_SHELL = g2.Polygon(
+    [(-8.05 + 1.5, -2.38), (8.05, -2.38), (8.05, 2.38), (-8.05, 2.38), (-8.05, -2.38 + 1.5)]
+)
 # the SATA cable connector's face: the housing minus its cavity around the tongue and its L-shaped key
 _SATA_FACE = g2.rect(10.0, 4.2).difference(
     g2.union(g2.rect(8.0, 1.2, 0.0, -0.5), g2.rect(0.9, 2.6, 4.25, 0.2))
@@ -1056,6 +1060,39 @@ CONNECTORS: dict[str, ConnectorSpec] = {
             "coupling nut Ø14.50: https://www.milestek.com/media/descriptions/productspecs/MTCN0001.pdf",
         ],
     ),
+    "dp": ConnectorSpec(
+        key="dp",
+        mating=Mating(insertion=(None, 44.1), latched_min=49.0, source="dp_mating"),
+        label="DisplayPort (standard, 20 positions, latching)",
+        standard="VESA DisplayPort (standard connector)",
+        gender="male",
+        keying="keyed",
+        articulated="dp",  # the latch arms and the release button on their own joints (dp.py)
+        layers=[Layer(0.0, 8.5, _DP_SHELL)],
+        body=[(2.0, _DP_SHELL), (28.0, g2.rrect(20.0, 8.0, 1.5))],  # shell, overmold
+        inline=None,
+        panel=(2.0, g2.rect(24.0, 12.0)),
+        clearance=0.06,
+        plug_name="DisplayPort plug (latching)",
+        panel_name="DisplayPort receptacle (device)",
+        shell=_METAL,
+        socket_shell=_METAL,
+        color=_BLACK,
+        approximate=[
+            "chamfer 1.5 at one bottom corner (the D shape)",
+            "8.5 into the receptacle",
+            "overmold 20 × 8 × 28",
+            "latch arms 1.2 wide at ±5.55, their roots 12 behind the receptacle's face, hooks 0.9 high; "
+            "their springs; the release button and its spring (dp.py)",
+            "receptacle: shell walls 0.4, latch holes 1.8 × 2.2, its back (dp.py)",
+        ],
+        sources=[
+            "shell 16.10 × 4.76: https://dtsheet.com/doc/1419298/display-port-and-mini-display-port",
+            "two metal latches (left, right) in the plug: "
+            "https://www.tti.com/content/dam/ttiinc/manufacturers/molex/doc/molex-displayport-interconnect-"
+            "system-datasheet-specification.pdf",
+        ],
+    ),
     "sata": ConnectorSpec(
         key="sata",
         mating=Mating(insertion=(None, 45.0), extraction=(10.0, None), source="sata_mating"),
@@ -1065,7 +1102,7 @@ CONNECTORS: dict[str, ConnectorSpec] = {
         keying="keyed",
         articulated="sata",  # the latch spring on its own joint (sata.py)
         # the housing around the device's L-shaped tongue, what enters the device connector
-        layers=[Layer(0.0, 6.4, _SATA_FACE)],
+        layers=[Layer(0.0, 7.0, _SATA_FACE)],
         body=[(6.6, g2.rect(10.0, 4.2)), (14.0, g2.rect(11.0, 5.0))],  # housing, overmold
         inline=None,
         panel=(3.6, g2.rect(16.0, 8.0)),
