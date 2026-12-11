@@ -33,7 +33,7 @@ colliders, masses and insertion results do not depend on them.
 | `usb_a` | USB-A plug | male | | USB-A port | keyed | 12 mm |
 | `usb_micro` | Micro-B plug | male | | Micro-B port | keyed | 5.6 mm |
 | `hdmi_a` | HDMI plug | male | HDMI receptacle | HDMI port | keyed | 9.5 mm |
-| `rj45` | RJ45 plug | male | RJ45 coupler | RJ45 jack | keyed | 14 mm |
+| `rj45` | RJ45 plug, **articulated** | male | RJ45 coupler | RJ45 jack, **with a latch recess** | keyed, **latching** | 14 mm |
 | `rj9` | RJ9 plug | male | | RJ9 handset jack | keyed | 10 mm |
 | `jack35` | 3.5 mm plug | male | 3.5 mm socket | 3.5 mm socket | none | 15 mm |
 | `c13` | C13 connector | **female** | C14 plug | C14 inlet | keyed | 13 mm |
@@ -103,7 +103,7 @@ inner cavities, overmolds) are **approximate** and marked so in
 [`connectors.py`](https://github.com/drscaon/filaire/blob/main/src/filaire/connectors.py), each with its sources. The
 standards themselves were not consulted. Connectors are simplified: no
 latches that move, no contacts inside the holes, no logos; only the FC, LC,
-SC, ST and BNC connectors have threads, latches and moving parts (below).
+SC, ST, BNC and RJ45 connectors have threads, latches and moving parts (below).
 Families that come from one maker's product line are given generic names
 (battery plug, balance plug, jumper wire), with their geometry drawn from
 public dimensions.
@@ -260,4 +260,34 @@ back and pulled off with 5 N ([Physics](physics.md)).
 
 Simplified: the sleeve's wave spring, which presses the studs into a detent
 at the end of each arc, is not modelled; the sleeve only turns.
+
+## Articulated connectors: the RJ45 plug
+
+The RJ45 plug (8P8C, IEC 60603-7) latches into its jack:
+
+- **housing** (the body): 11.68 × 6.60 mm, clear, 14 mm of it in the jack
+  and 3 mm out, with the boot behind it;
+- **latch** (`Latch`, `UsdPhysics.RevoluteJoint` about X at its root, near
+  the housing's front, an angular drive as its spring): a tab 4.2 mm wide
+  and 15 mm long, its tail outside the jack to be pressed, with a shoulder
+  on top whose back face leans back, so that a pull draws it up into the
+  recess, not out.
+
+The fixed **RJ45 jack** (`sockets.usdc`) is the family's own: a bore with room
+above the housing for the latch at rest, its ceiling pressing the shoulder
+down on the way in, a recess (closed on top) the shoulder snaps up into, and a
+back wall; it keeps the published mating forces (`filaire:insertionForceMax`,
+`filaire:extractionForceMax`, `filaire:latchedExtractionForceMin`). The
+**coupler** on a cable is still derived from the plug's sections, which hold
+the latch at rest: it keeps clear of it and has no recess.
+
+`filaire sim-test` pushes the plug in (up to 15 N), lets go, draws it back with
+2 N to its shoulder, pulls it with the published latch strength (89 N), then
+presses the tab (30 mN·m) and pulls with 3 N: the plug must be latched within
+0.2 mm, held within 0.5 mm at 89 N, then out ([Physics](physics.md)). The
+coupler is checked for insertion and keying with the latch held to the plug.
+
+Approximate, and marked so in `connectors.py`: the latch's geometry and
+spring, the jack, the boot; the housing's width and height and the latch
+strength are from sources.
 

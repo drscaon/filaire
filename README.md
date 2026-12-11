@@ -85,7 +85,9 @@ cord, FC, LC, SC and ST fibre patch cords; imported from the OpenUSD files into 
   An ST fibre plug's coupling nut is a slotted body on a hinge: pushed onto
   the adapter's studs and turned a quarter turn, it holds the plug against
   its ferrule's spring. A BNC plug's coupling sleeve turns on its own hinge
-  in the same way, around a body that does not.
+  in the same way, around a body that does not. An RJ45 plug's latch is a
+  sprung tab on a hinge: it snaps into the jack and holds 89 N, the published
+  strength, until pressed.
 - Exports **OpenUSD**: one rigid body per segment and per connector, each
   with *one* visual mesh (so every DCC imports one object per body), mass,
   centre of mass and inertia, convex collision parts, joints with drives,
@@ -107,8 +109,9 @@ cord, FC, LC, SC and ST fibre patch cords; imported from the OpenUSD files into 
   pulled, then released by pressing its latch, an SC plug held by its
   adapter's arms when pulled by the cable and freed when pulled by the grip,
   an ST plug coupled by a quarter turn of its nut, pulled, then uncoupled,
-  and a BNC plug coupled the same way by its sleeve, in its fixed jack and the
-  one on a cable.
+  a BNC plug coupled the same way by its sleeve, in its fixed jack and the
+  one on a cable, and an RJ45 plug latched, pulled with 89 N, then released
+  by pressing its tab.
 - **A Blender add-on** (`filaire blender-addon`): rigid bodies and
   constraints set up on every USD import, and the same drop check in
   Blender (`filaire blender-test`).
@@ -122,7 +125,7 @@ stands, as on the [Primvaria engine matrix](https://primvaria.com/#engines):
 |---|---|
 | OpenUSD validators (`usdchecker`) | **tested**: every preset, with and without physics, in CI |
 | Blender | **tested**: every preset dropped through the add-on (`filaire blender-test`) |
-| MuJoCo | **tested**: drop, cantilever sag, coil, insertion of every preset, screwing of the FC plug, latching of the LC and SC plugs, coupling of the ST and BNC plugs (`filaire sim-test`) |
+| MuJoCo | **tested**: drop, cantilever sag, coil, insertion of every preset, screwing of the FC plug, latching of the LC, SC and RJ45 plugs, coupling of the ST and BNC plugs (`filaire sim-test`) |
 | NVIDIA Isaac Sim (PhysX) | not tested yet (needs an NVIDIA RTX GPU); `UsdPhysics` joints, PhysX settings in a layer over each file |
 
 ## Installation
