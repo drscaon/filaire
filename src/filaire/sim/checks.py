@@ -279,8 +279,9 @@ def _moving_parts(spec, body, plug, prefix: str = "") -> dict:
 
 
 def bayonet_check(plug, receptacle_hulls, torque: float = 0.05) -> dict:
-    """Couple an articulated bayonet plug (ST) by its nut: push, turn a quarter turn, let go; pull;
-    then push, turn back and pull it off.
+    """Couple an articulated bayonet plug (ST, BNC) by its nut or sleeve: push, turn a quarter turn,
+    let go; pull; then push, turn back and pull it off. A plug with no sprung ferrule (BNC) is held by
+    its slots alone; the spring is checked only where there is one.
 
     The plug's body sits on a slide along the mate frame's axis (its key in the keyway keeps it from
     turning); its nut and ferrule are read from the file. The nut is turned by a hand (a speed servo,
@@ -316,8 +317,8 @@ def bayonet_check(plug, receptacle_hulls, torque: float = 0.05) -> dict:
     q = model.joint("slide").qposadr[0]
     nq = model.joint(names["revolute"][0]).qposadr[0]
     nv = model.joint(names["revolute"][0]).dofadr[0]
-    fer = names["prismatic"][1]
-    fq = model.joint(names["prismatic"][0]).qposadr[0]
+    fer = names["prismatic"][1] if "prismatic" in names else None
+    fq = model.joint(names["prismatic"][0]).qposadr[0] if fer is not None else None
     body = model.body("plug").id
     data.qpos[q] = start
     kv = 0.3 * model.body_inertia[model.body(nut.body.name.lower()).id][2] / model.opt.timestep
@@ -343,7 +344,8 @@ def bayonet_check(plug, receptacle_hulls, torque: float = 0.05) -> dict:
     phase(0.6, lambda t: min(20.0, 40.0 * t))  # pushed in, the studs down the entries
     phase(0.8, lambda t: 20.0, turn)  # the quarter turn
     phase(0.6, lambda t: max(0.0, 20.0 - 66.0 * t))  # let go: the studs into the notches
-    coupled = (float(data.qpos[q]), float(data.qpos[nq]), float(-fer.stiffness * data.qpos[fq]))
+    spring = float(-fer.stiffness * data.qpos[fq]) if fer is not None else None
+    coupled = (float(data.qpos[q]), float(data.qpos[nq]), spring)
     phase(0.8, lambda t: -min(20.0, 40.0 * t))  # pulled
     pulled = float(data.qpos[q])
     phase(0.4, lambda t: min(20.0, 40.0 * t))  # pushed again, out of the notches
@@ -351,13 +353,12 @@ def bayonet_check(plug, receptacle_hulls, torque: float = 0.05) -> dict:
     phase(0.8, lambda t: -5.0, 0.0)  # pulled off
     off = float(data.qpos[q])
     finite = bool(np.isfinite(data.qpos).all())
-    drawn = float(fer.attrs.get("filaire:springForceMated", 0.0))
+    drawn = float(fer.attrs.get("filaire:springForceMated", 0.0)) if fer is not None else None
     error = coupled[2] / drawn - 1 if drawn else None
     ok = (
         abs(coupled[0]) < 2e-4
         and abs(coupled[1] - turn) < math.radians(10.0)
-        and error is not None
-        and abs(error) <= 0.10
+        and (fer is None or (error is not None and abs(error) <= 0.10))
         and pulled > -5e-4
         and off < start / 2
         and finite
@@ -365,8 +366,8 @@ def bayonet_check(plug, receptacle_hulls, torque: float = 0.05) -> dict:
     return {
         "coupled_at_mm": round(coupled[0] * 1e3, 3),
         "nut_turned_deg": round(math.degrees(coupled[1]), 1),
-        "spring_force_n": round(coupled[2], 3),
-        "drawn_force_n": round(drawn, 3),
+        "spring_force_n": None if coupled[2] is None else round(coupled[2], 3),
+        "drawn_force_n": None if drawn is None else round(drawn, 3),
         "error": None if error is None else round(error, 4),
         "pulled_20n_at_mm": round(pulled * 1e3, 3),
         "off": bool(off < start / 2),
@@ -786,6 +787,10 @@ def run_folder(
             continue
         depth = float(sock["attrs"]["filaire:insertionDepth"])
         keying = str(sock["attrs"]["filaire:keying"])
+        moving = cab.ends[side][0].moving
+        sleeve = next((m for m in moving if m.body.name == "Sleeve"), None)
+        if sleeve is not None:  # an articulated bayonet sleeve (bnc.py): rigid for the keying and lock
+            plug = replace(plug, hulls=list(plug.hulls) + list(sleeve.body.mate_hulls))
         res = {"panel": insertion_suite(plug, sock["hulls"], depth, keying)}
         inline = f"{key}_inline"
         if inline in variants:
@@ -806,6 +811,20 @@ def run_folder(
                     f"turned {t['turned']['turned_deg']}°, pulled with 5 N: {t['turned']['remaining']:.2f} "
                     f"still in (not turned: {t['not_turned']['remaining']:.2f})"
                 )
+        if sleeve is not None:  # and the sleeve on its joint, turned by a hand, in each jack
+            mounts = {"panel": sock["hulls"]}
+            if "inline" in res:
+                mounts["inline"] = rec.hulls
+            for mount, hulls in mounts.items():
+                art = replace(cab.ends[side][0], hulls=cab.ends[side][0].mate_hulls)
+                art.moving = moving
+                s = bayonet_check(art, hulls)
+                res[f"bayonet_{mount}"] = s
+                log(
+                    f"bayonet   {key + ' (' + mount + ')':<20} {_word(s)}  "
+                    f"coupled at {s['coupled_at_mm']} mm, sleeve turned {s['nut_turned_deg']}°, "
+                    f"held at 20 N ({s['pulled_20n_at_mm']} mm), off: {s['off']}"
+                )
         drawn = sock["attrs"].get("filaire:extractionForce")
         if drawn:
             e = extraction_check(plug, sock["hulls"], float(drawn))
@@ -816,7 +835,7 @@ def run_folder(
             )
         report["insertion"][key] = res
         for mount, suite in res.items():
-            if mount.startswith("lock") or mount == "extraction":
+            if mount.startswith(("lock", "bayonet")) or mount == "extraction":
                 continue
             fr = ", ".join(f"{t['angle']}°: {t['fraction']:.2f}" for t in suite["trials"])
             log(

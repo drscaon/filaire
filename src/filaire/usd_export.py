@@ -689,7 +689,7 @@ def socket_layout(keys: list[str], openings: dict | None = None) -> list[tuple[s
     R = np.c_[[-1.0, 0.0, 0.0], [0.0, 0.0, 1.0], [0.0, 1.0, 0.0]]  # X = -x, Y = up, Z = +y
     for key in keys:
         spec = with_opening(CONNECTORS[key], (openings or {}).get(key))
-        if spec.articulated:
+        if spec.articulated in articulated.SOCKETS:
             lo, hi = merge([v[0] for v in articulated.socket(spec.articulated)["visuals"]]).bounds
         else:
             lo, hi = part_mesh(receptacle_parts(spec, "panel")).bounds
@@ -763,7 +763,7 @@ def export_sockets(
     for key, R, origin in layout:
         spec = with_opening(CONNECTORS[key], openings.get(key))
         sp = f"/World/Sockets/{key}"
-        if spec.articulated:
+        if spec.articulated in articulated.SOCKETS:
             _articulated_socket(
                 stage, sp, key, spec, R, origin, path, seed, threads_drawn.get(key), clearance_drawn, physics
             )

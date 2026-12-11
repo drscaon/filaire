@@ -28,8 +28,10 @@ Part of the [Filaire](../README.md) documentation.
   available). The SC check allows 10 % on the spring (the plug settles on the
   undercut catches). The ST plug's nut, body and adapter and its ferrule's
   force are estimates (the standard's public preview gives only the ferrule's
-  diameter). The BNC's sleeve and the RJ45 latch still move with their
-  plug; articulating them, and the DisplayPort and SATA plugs, comes next.
+  diameter). The BNC's sleeve turns but does not slide: its wave spring and
+  the detents at the end of its slots are not modelled. The RJ45 latch still
+  moves with its plug; articulating it, and the DisplayPort and SATA plugs,
+  comes next.
   In Blender, a fixed receptacle's latch arm is anchored to one of the
   receptacle's passive colliders.
 - **Elastic, straight rest shape.** No plastic set (a real cable keeps its

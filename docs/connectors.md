@@ -54,7 +54,7 @@ colliders, masses and insertion results do not depend on them.
 | `pin_f` | jumper socket | **female** | | header pin | square | 6 mm |
 | `batt35` | battery plug, 3.5 mm bullets (60 A class) | **female** | battery plug, male | battery plug, male (board) | keyed | 8 mm |
 | `bal5` | balance plug 5-pin 2.5 mm | **female** | | balance header (charger, BMS) | keyed | 6 mm |
-| `bnc` | BNC plug, 50 Ω | male | BNC jack | BNC jack (panel) | reversible, **bayonet: quarter turn to lock** | 11.5 mm |
+| `bnc` | BNC plug, 50 Ω, **articulated** | male | BNC jack | BNC jack (panel) | reversible, **bayonet: quarter turn to lock** | 11.5 mm |
 | `fc` | FC/PC plug (fibre), **articulated** | male | | FC adapter (device) | keyed, **screwed on by its nut** | 2 mm |
 | `lc` | LC/PC plug (fibre), **articulated** | male | | LC adapter (device) | keyed, **latching** | 6.5 mm |
 | `sc` | SC/PC plug (fibre), **articulated** | male | | SC adapter (device), **with latch arms** | keyed, **push-pull** | 8 mm |
@@ -103,7 +103,7 @@ inner cavities, overmolds) are **approximate** and marked so in
 [`connectors.py`](https://github.com/drscaon/filaire/blob/main/src/filaire/connectors.py), each with its sources. The
 standards themselves were not consulted. Connectors are simplified: no
 latches that move, no contacts inside the holes, no logos; only the FC, LC,
-SC and ST connectors have threads, latches and moving parts (below).
+SC, ST and BNC connectors have threads, latches and moving parts (below).
 Families that come from one maker's product line are given generic names
 (battery plug, balance plug, jumper wire), with their geometry drawn from
 public dimensions.
@@ -237,3 +237,27 @@ within 10 % of the drawn force, held within 0.5 mm, then off
 Approximate, and marked so in `connectors.py`: the ferrule's force, its
 spring's rate and travel, the nose, the body, the nut and its slots, and the
 adapter; only the ferrule's diameter is from a source.
+
+## Articulated connectors: the BNC plug
+
+The BNC plug (IEC 61169-8) couples by a bayonet: its sleeve turns a quarter
+turn over the jack's two studs while the rest of the plug stays still.
+
+- **body** (what the cable holds): the pin, the outer contact and its
+  insulator inside the sleeve (within Ø9), the crimp ferrule and the boot;
+- **coupling sleeve** (`Sleeve`, `UsdPhysics.RevoluteJoint` about +Z, free, a
+  little friction): the family's sleeve as before, outside Ø9: its two slots,
+  each an axial entry and a quarter-turn arc, and its grip ridges
+  (`filaire:bayonetTurn`, 90°).
+
+The jacks, fixed (`sockets.usdc`) and on a cable, are derived from the whole
+plug as before: they keep clear of everything it sweeps, pushed in then
+turned, and their studs are what is left. `filaire sim-test` keeps its
+insertion and lock checks (the sleeve held to the body) and adds, in each
+jack, the sleeve on its joint turned by a hand: pushed in (20 N), turned a
+quarter turn (0.05 N·m cap), let go, pulled with 20 N, then pushed, turned
+back and pulled off with 5 N ([Physics](physics.md)).
+
+Simplified: the sleeve's wave spring, which presses the studs into a detent
+at the end of each arc, is not modelled; the sleeve only turns.
+
