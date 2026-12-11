@@ -67,7 +67,7 @@ was found, and are estimates otherwise; the moduli (10–300 MPa, drawn per
 cable) are estimates for every preset. Each value and its source:
 [Sources](sources.md).
 
-![The 26 presets, one cable each](https://raw.githubusercontent.com/drscaon/filaire/main/docs/images/presets.jpg)
+![The 27 presets, one cable each](https://raw.githubusercontent.com/drscaon/filaire/main/docs/images/presets.jpg)
 
 *Each preset with its usual ends (the first variant of each end), 40 cm
 long (shorter for the ribbon, the robot leads and the jumper wire; 25 cm of coil for the
