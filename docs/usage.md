@@ -58,6 +58,7 @@ other ends…).
 | Fibre optics | `fiber_fc` | round Ø3 mm simplex, LSZH | FC/PC plug (articulated: nut and sprung ferrule) | FC/PC plug |
 | | `fiber_lc` | round Ø2 mm simplex, LSZH | LC/PC plug (articulated: latch and sprung ferrule) | LC/PC plug |
 | | `fiber_sc` | round Ø3 mm simplex, LSZH | SC/PC plug (articulated: grip and sprung ferrule; the adapter's arms too) | SC/PC plug |
+| | `fiber_st` | round Ø3 mm simplex, LSZH | ST/PC plug (articulated: bayonet nut and sprung ferrule) | ST/PC plug |
 
 Every cable also carries `cut` and `stripped` variants on both ends, and any
 other variant forced with `--end-a` / `--end-b`. Diameters and densities

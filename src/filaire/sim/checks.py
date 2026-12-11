@@ -278,6 +278,103 @@ def _moving_parts(spec, body, plug, prefix: str = "") -> dict:
     return names
 
 
+def bayonet_check(plug, receptacle_hulls, torque: float = 0.05) -> dict:
+    """Couple an articulated bayonet plug (ST) by its nut: push, turn a quarter turn, let go; pull;
+    then push, turn back and pull it off.
+
+    The plug's body sits on a slide along the mate frame's axis (its key in the keyway keeps it from
+    turning); its nut and ferrule are read from the file. The nut is turned by a hand (a speed servo,
+    1 turn/s, its torque capped) while 20 N pushes the body in. Let go, the ferrule's spring pushes the
+    plug back until the studs sit in the nut's notches: it must then be coupled within 0.2 mm of the
+    mated position, the nut turned by its bayonet's angle within 10°, the spring within 10 % of the
+    force drawn for it; pulled with 20 N, it must stay within 0.5 mm; pushed, turned back and pulled,
+    it must come off."""
+    spec = mujoco.MjSpec()
+    spec.option.timestep = 1e-4
+    spec.option.gravity = [0, 0, 0]
+    spec.option.cone = mujoco.mjtCone.mjCONE_ELLIPTIC
+    spec.option.impratio = 10
+    spec.default.geom.solref = [5e-4, 1.0]
+    spec.default.geom.solimp = [0.95, 0.99, 1e-4, 0.5, 2.0]
+    add_hulls(spec, spec.worldbody, receptacle_hulls, "rec", 0.15, (0.8, 0.8, 0.8, 1))
+    nut = next(m for m in plug.moving if m.kind == "revolute")
+    turn = math.radians(float(nut.attrs.get("filaire:bayonetTurn", 90.0)))
+    front = max(p[:, 2].max() for p in nut.body.mate_hulls)
+    start = -(front + 0.001)  # the nut's front 1 mm short of the studs' way in
+    b = spec.worldbody.add_body(name="plug", pos=[0, 0, 0])
+    sj = b.add_joint(name="slide", type=mujoco.mjtJoint.mjJNT_SLIDE, axis=[0, 0, 1], damping=0.5)
+    sj.limited = mujoco.mjtLimited.mjLIMITED_TRUE
+    sj.range = [start - 0.05, 0.005]
+    _explicit(b, plug.mass, plug.inertia)
+    add_hulls(spec, b, plug.mate_hulls, "plug", 0.15)
+    names = _moving_parts(spec, b, plug)
+    act = spec.add_actuator(name="turn", target=names["revolute"][0], trntype=mujoco.mjtTrn.mjTRN_JOINT)
+    act.gaintype = mujoco.mjtGain.mjGAIN_FIXED
+    act.gainprm[0] = 1.0
+    model = spec.compile()
+    data = mujoco.MjData(model)
+    q = model.joint("slide").qposadr[0]
+    nq = model.joint(names["revolute"][0]).qposadr[0]
+    nv = model.joint(names["revolute"][0]).dofadr[0]
+    fer = names["prismatic"][1]
+    fq = model.joint(names["prismatic"][0]).qposadr[0]
+    body = model.body("plug").id
+    data.qpos[q] = start
+    kv = 0.3 * model.body_inertia[model.body(nut.body.name.lower()).id][2] / model.opt.timestep
+    ki = kv / 0.01
+
+    def phase(seconds, force, target=None):
+        integ = 0.0
+        t0 = data.time
+        for _ in range(int(seconds / model.opt.timestep)):
+            data.xfrc_applied[body] = [0, 0, force(data.time - t0), 0, 0, 0]
+            if target is None:
+                data.ctrl[0] = 0.0
+            else:  # turn toward the target angle at 1 turn/s, the torque capped
+                gap = target - data.qpos[nq]
+                w = math.copysign(2 * math.pi, gap) if abs(gap) > math.radians(1.0) else 0.0
+                err = w - data.qvel[nv]
+                integ = float(np.clip(integ + ki * err * model.opt.timestep, -torque, torque))
+                data.ctrl[0] = float(np.clip(kv * err + integ, -torque, torque))
+            mujoco.mj_step(model, data)
+            if not np.isfinite(data.qpos).all():
+                return
+
+    phase(0.6, lambda t: min(20.0, 40.0 * t))  # pushed in, the studs down the entries
+    phase(0.8, lambda t: 20.0, turn)  # the quarter turn
+    phase(0.6, lambda t: max(0.0, 20.0 - 66.0 * t))  # let go: the studs into the notches
+    coupled = (float(data.qpos[q]), float(data.qpos[nq]), float(-fer.stiffness * data.qpos[fq]))
+    phase(0.8, lambda t: -min(20.0, 40.0 * t))  # pulled
+    pulled = float(data.qpos[q])
+    phase(0.4, lambda t: min(20.0, 40.0 * t))  # pushed again, out of the notches
+    phase(0.8, lambda t: 20.0, 0.0)  # turned back
+    phase(0.8, lambda t: -5.0, 0.0)  # pulled off
+    off = float(data.qpos[q])
+    finite = bool(np.isfinite(data.qpos).all())
+    drawn = float(fer.attrs.get("filaire:springForceMated", 0.0))
+    error = coupled[2] / drawn - 1 if drawn else None
+    ok = (
+        abs(coupled[0]) < 2e-4
+        and abs(coupled[1] - turn) < math.radians(10.0)
+        and error is not None
+        and abs(error) <= 0.10
+        and pulled > -5e-4
+        and off < start / 2
+        and finite
+    )
+    return {
+        "coupled_at_mm": round(coupled[0] * 1e3, 3),
+        "nut_turned_deg": round(math.degrees(coupled[1]), 1),
+        "spring_force_n": round(coupled[2], 3),
+        "drawn_force_n": round(drawn, 3),
+        "error": None if error is None else round(error, 4),
+        "pulled_20n_at_mm": round(pulled * 1e3, 3),
+        "off": bool(off < start / 2),
+        "finite": finite,
+        "passed": bool(ok),
+    }
+
+
 def push_pull_check(plug, receptacle) -> dict:
     """An articulated push-pull plug (SC) and a receptacle with latch arms of its own.
 
@@ -647,6 +744,16 @@ def run_folder(
             continue
         cab = read_cable(stage, paths[0], {side: plug_variant})
         plug = replace(cab.ends[side][0], hulls=cab.ends[side][0].mate_hulls)  # placed by the MateFrames
+        if sock["attrs"].get("filaire:articulated") == "st":  # bayonet nut (st.py): no push-in test
+            plug.moving = cab.ends[side][0].moving
+            s = bayonet_check(plug, sock["hulls"])
+            report["insertion"][key] = {"bayonet": s}
+            log(
+                f"bayonet   {key:<20} {_word(s)}  coupled at {s['coupled_at_mm']} mm, nut turned "
+                f"{s['nut_turned_deg']}°, spring {s['spring_force_n']} N (drawn {s['drawn_force_n']} N, "
+                f"{s['error']:+.1%}), held at 20 N ({s['pulled_20n_at_mm']} mm), off: {s['off']}"
+            )
+            continue
         if sock["attrs"].get("filaire:articulated") == "sc":  # push-pull (sc.py): no push-in test
             plug.moving = cab.ends[side][0].moving
             s = push_pull_check(plug, sock)

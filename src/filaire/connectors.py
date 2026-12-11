@@ -1149,6 +1149,38 @@ CONNECTORS: dict[str, ConnectorSpec] = {
             "ferrule Ø2.5, ferrule force 7.8 to 11.8 N when mated: sc_interface (sources.py)",
         ],
     ),
+    "st": ConnectorSpec(
+        key="st",
+        label="ST/PC (fibre, bayonet)",
+        standard="IEC 61754-2 (BFOC/2.5)",
+        gender="male",
+        keying="keyed",
+        articulated="st",
+        # the nose (Ø4) and its key, what enters the barrel; the nut and the ferrule are bodies of
+        # their own (st.py)
+        layers=[Layer(0.0, 4.0, g2.union(g2.circle(4.0), g2.rect(1.1, 1.0, 2.25, 0.0)))],
+        body=[(12.0, g2.circle(6.2)), (28.0, g2.circle(6.0))],  # body, boot
+        inline=None,
+        panel=(6.0, g2.rect(12.0, 12.0)),
+        clearance=0.1,
+        density=7900.0,
+        plug_name="ST/PC plug",
+        panel_name="ST adapter (device)",
+        shell=_METAL,
+        socket_shell=_METAL,
+        color="#8c9096",
+        approximate=[
+            "ferrule force when mated 7.8 to 11.8 N: the FC and SC range, "
+            "not in the standard's public preview",
+            "ferrule spring rate 10 N/mm and travel 2 mm",
+            "nose Ø4 × 4 with a key 1.0 × 0.55; body Ø6.2 × 12; boot Ø6 to Ø3.6 over 28",
+            "coupling nut Ø9.6, bore Ø6.5, 7.5 long; "
+            "slots 1.7 wide: entries, a quarter-turn arc, a 0.4 notch",
+            "adapter barrel Ø6.2, bore Ø4.2, 8 long, keyway 1.2 wide; studs 1.5 square out to Ø8.4, 3 deep",
+            "flange 12 square, 3 thick; device face 18 square",
+        ],
+        sources=["ferrule Ø2.5, bayonet coupling nut, spring-loaded ferrule: st_interface (sources.py)"],
+    ),
 }
 
 

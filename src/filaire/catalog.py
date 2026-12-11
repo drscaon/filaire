@@ -477,6 +477,20 @@ PRESETS = {
         "layouts": {"slack": 0.6, "coil": 0.3, "straight": 0.1},
         "ends": {"a": {"sc_plug": 1.0}, "b": {"sc_plug": 1.0}},
     },
+    "fiber_st": {
+        "category": "Fibre optics",
+        "label": "Fibre patch cord, simplex Ø3 mm, ST/PC",
+        "profile": ("round", 3.0),
+        "conductors": ["#f2f0ea"],  # the 900 µm tight buffer
+        "jacket": "lszh",
+        "colors": ["#e8c62c", "#e07b2a", "#3fb8c9"],
+        "lengths": {1.0: 0.4, 2.0: 0.35, 3.0: 0.25},
+        "tolerance": 0.01,
+        "youngs_modulus": (40.0, 90.0),
+        "linear_density": (9.0, 10.0),
+        "layouts": {"slack": 0.6, "coil": 0.3, "straight": 0.1},
+        "ends": {"a": {"st_plug": 1.0}, "b": {"st_plug": 1.0}},
+    },
 }
 
 
