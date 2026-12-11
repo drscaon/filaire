@@ -60,3 +60,15 @@ def test_the_plug_latches_holds_and_comes_out_by_its_grip(sc_folder):
     body = read_cable(stage, cable_paths(stage)[0], {"a": "sc_plug"}).ends["a"][0]
     r = push_pull_check(replace(body, hulls=body.mate_hulls), read_sockets(sc_folder / "sockets.usdc")["sc"])
     assert r["passed"], r
+
+
+def test_without_physics_the_arms_are_xforms(tmp_path):
+    """A typeless parent is skipped by importers (Blender drops it and its children lose the
+    receptacle's transform), so each arm is an Xform even with no physics."""
+    from filaire.usd_export import export_sockets
+
+    path = tmp_path / "sockets.usdc"
+    export_sockets(path, ["sc"], physics=False)
+    stage = Usd.Stage.Open(str(path))
+    for side in ("R", "L"):
+        assert stage.GetPrimAtPath(f"/World/Sockets/sc/Latch_{side}").GetTypeName() == "Xform"

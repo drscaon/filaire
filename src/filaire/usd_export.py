@@ -723,7 +723,8 @@ def _articulated_socket(
         for part in a["moving"]:  # the SC adapter's latch arms, jointed to the receptacle
             _moving_part(stage, looks, sp, x.GetPrim().GetPath(), np.eye(3), np.zeros(3), part, mat)
     else:
-        for part in a["moving"]:
+        for part in a["moving"]:  # visuals only, placed like the receptacle (an Xform, not a typeless prim)
+            UsdGeom.Xform.Define(stage, f"{sp}/{part.name}")
             _visual(stage, looks, f"{sp}/{part.name}/Visual", [(m, c, *LOOKS[k]) for m, c, k in part.visuals])
     _attr(x.GetPrim(), "filaire:mass", _F.Float, float(a["mass"]))
     _attr(x.GetPrim(), "filaire:geometricKeying", _F.Token, keying_of(spec))
