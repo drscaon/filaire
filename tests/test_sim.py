@@ -115,14 +115,16 @@ def test_coil_joints_neither_compress_nor_overstretch(tmp_path):
 
 @pytest.mark.slow
 def test_bnc_locks_with_a_quarter_turn():
-    """Pushed in and turned 90°, a BNC plug stays in when pulled; not turned, it comes out."""
+    """Pushed in and turned 90°, a BNC plug stays in when pulled; not turned, it comes out. Its sleeve
+    (a body of its own, bnc.py) held to it: the lock is the geometry's."""
     from filaire.cable import connector_end
     from filaire.sim.checks import twist_lock_suite
     from filaire.sim.usd_reader import Body
 
     spec = CONNECTORS["bnc"]
     end = connector_end("bnc_plug", "#000000")
-    plug = Body("bnc", None, None, end.mass, end.com, [1e-7] * 3, None, hulls=end.hulls)
+    hulls = list(end.hulls) + [h for m in end.moving for h in m.hulls]
+    plug = Body("bnc", None, None, end.mass, end.com, [1e-7] * 3, None, hulls=hulls)
     rec = [h for p in receptacle_parts(spec) for h in p.convex_hulls()]
     r = twist_lock_suite(plug, rec, spec.depth * 1e-3, spec.twist)
     assert r["passed"], r
