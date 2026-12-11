@@ -19,6 +19,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- The latches of the RJ45, LC and SATA plugs, pressed to their lower limit, went through their housing's top (up to 2.7 mm on the RJ45). Each housing now has a pocket under its latch, and the latch's lower limit is where its tail meets the pocket's floor, low enough for its shoulders to clear the receptacle's catch: RJ45 -0.10 rad from rest (pocket 0.55 mm deep), LC -0.235 rad (1.25 mm), SATA -0.195 rad (0.8 mm). The MuJoCo checks pass as before.
 - In a socket file written without physics, a fixed receptacle's moving parts (the SC adapter's latch arms) were under a typeless prim, which Blender's importer skips: they lost the receptacle's transform. They are now under an `Xform`.
 
 ## [0.9.0b1] - 2026-12-08 (beta)
