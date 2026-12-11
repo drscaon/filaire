@@ -208,13 +208,13 @@ def test_socket_threads_drawn_as_declared():
     """An articulated fixed receptacle (the FC adapter) draws its barrel's thread clearance uniformly
     over the 6g band; with the clearance aspect off, the middle."""
     keys = [k for k in CONNECTORS if CONNECTORS[k].articulated]
-    assert keys == ["fc", "lc", "sc"]
+    assert keys == ["fc", "lc", "sc", "st"]
     lo, hi = threads.clearance_range("external", fc.PITCH, fc.MAJOR)
     v = np.array([generator.socket_threads(keys, seed, generator.Variations())["fc"] for seed in range(N)])
     assert lo <= v.min() and v.max() <= hi
     assert stats.kstest(v, stats.uniform(lo, hi - lo).cdf).pvalue > P_MIN
     off = generator.socket_threads(keys, 1, generator.Variations(clearance=False))
-    assert off == {"fc": pytest.approx((lo + hi) / 2)}  # the LC and SC adapters have no thread
+    assert off == {"fc": pytest.approx((lo + hi) / 2)}  # the LC, SC and ST adapters have no thread
 
 
 def test_documentation_is_the_declaration():

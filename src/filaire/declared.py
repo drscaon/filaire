@@ -12,7 +12,7 @@ Every drawn value of a cable follows one rule, applied to its preset's own numbe
   publishes (connectors.py, docs/sources.md), not a preset's field;
 * ("extraction",): a fixed receptacle's extraction force, uniform over the limits its source publishes.
 * ("spring",): an articulated plug's ferrule spring force when mated, uniform over its standard's range
-  (fc.SPRING_FORCE, lc.SPRING_FORCE, sc.SPRING_FORCE);
+  (fc.SPRING_FORCE, lc.SPRING_FORCE, sc.SPRING_FORCE, st.SPRING_FORCE);
 * ("thread", kind): an articulated part's thread clearance, radial per side, uniform over its fit class
   (6H internal for a plug's nut, 6g external for a fixed receptacle's barrel; threads.clearance_range).
 
@@ -60,7 +60,12 @@ DECLARED = [
         "the fixed receptacles of `sockets.usdc` whose extraction force is published with both limits "
         "(USB-C, USB-A, HDMI); also written as `filaire:extractionForce`",
     ),
-    ("end_a_spring_force_n", "mating", ("spring",), "an articulated plug at end a (FC, LC, SC): its ferrule"),
+    (
+        "end_a_spring_force_n",
+        "mating",
+        ("spring",),
+        "an articulated plug at end a (FC, LC, SC, ST): its ferrule",
+    ),
     ("end_b_spring_force_n", "mating", ("spring",), "the same at end b"),
     (
         "end_a_thread_clearance_m",

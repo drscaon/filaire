@@ -21,7 +21,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from . import cable, fc, lc, sc, threads
+from . import cable, fc, lc, sc, st, threads
 from .catalog import CONNECTOR_FRICTION, CONNECTOR_RESTITUTION, JACKETS, POISSON, PRESETS
 from .connectors import CONNECTORS
 
@@ -410,6 +410,23 @@ SOURCES = {
         "on the cable and let go when the grip is pulled (15 N); the spring's force when mated is the "
         "standard's",
     ),
+    "st_interface": Source(
+        "standard table",
+        "BFOC/2.5 (ST) connector interface, EN IEC 61754-2:2026 (public preview): "
+        "a single position plug with a 2.5 mm nominal ferrule, a bayonet coupling nut "
+        "and a ferrule spring loaded along the optical axis",
+        (
+            "https://standards.iteh.ai/catalog/standards/clc/f24c13bc-698e-4c96-96a1-48b9311b8cd6/en-iec-61754-2-2026",
+        ),
+    ),
+    "st_estimate": Source(
+        "estimate",
+        "the ST plug's ferrule force when mated, its spring, its nut and slots, "
+        "the adapter's barrel and studs",
+        note="the public preview gives no figures; the force is the range the standards give the other Ø2.5 "
+        "ferrule families (FC, SC: 7.8 to 11.8 N), the geometry a nut that couples in a quarter turn and "
+        "holds in its notches",
+    ),
     "fc_spring_rate": Source(
         "estimate",
         "rate and travel of an FC ferrule's spring",
@@ -447,6 +464,7 @@ DIAMETER = {  # preset: (source, range the source gives, mm) for the profile's d
     "fiber_fc": ("fiber_simplex", 2.8, 3.2),
     "fiber_lc": ("fiber_simplex_2mm", 1.85, 2.15),
     "fiber_sc": ("fiber_simplex", 2.8, 3.2),
+    "fiber_st": ("fiber_simplex", 2.8, 3.2),
 }
 
 _PAIR = 2 * 32.7, 2 * 49.1  # two silicone wires, 14 or 12 AWG
@@ -478,6 +496,7 @@ WEIGHT = {  # preset: (source, range the source gives, g/m) for the linear densi
     "fiber_fc": ("fiber_simplex", 9.0, 10.0),
     "fiber_lc": ("fiber_simplex_2mm", 3.6, 4.4),
     "fiber_sc": ("fiber_simplex", 9.0, 10.0),
+    "fiber_st": ("fiber_simplex", 9.0, 10.0),
 }
 
 FRICTION = {  # jacket: (source, range the source gives)
@@ -581,6 +600,11 @@ def _materials() -> list[Value]:
         Value("sc.SPRING_RATE", sc.SPRING_RATE * 1e-3, "N/mm", "sc_latch"),
         Value("sc.FERRULE_TRAVEL", sc.FERRULE_TRAVEL * 1e3, "mm", "sc_latch"),
         Value("sc.ARM_RATE", sc.ARM_RATE, "N m/rad", "sc_latch"),
+        Value("st.FERRULE_RADIUS", st.FERRULE_RADIUS * 2e3, "mm (Ø)", "st_interface", 2.5, 2.5),
+        Value("st.SPRING_FORCE.min", st.SPRING_FORCE[0], "N", "st_estimate"),
+        Value("st.SPRING_FORCE.max", st.SPRING_FORCE[1], "N", "st_estimate"),
+        Value("st.SPRING_RATE", st.SPRING_RATE * 1e-3, "N/mm", "st_estimate"),
+        Value("st.TURN", st.TURN, "degrees", "st_estimate"),
     ]
     for kind in ("external", "internal"):
         lo, hi = threads.clearance_range(kind, fc.PITCH, fc.MAJOR)

@@ -58,6 +58,7 @@ colliders, masses and insertion results do not depend on them.
 | `fc` | FC/PC plug (fibre), **articulated** | male | | FC adapter (device) | keyed, **screwed on by its nut** | 2 mm |
 | `lc` | LC/PC plug (fibre), **articulated** | male | | LC adapter (device) | keyed, **latching** | 6.5 mm |
 | `sc` | SC/PC plug (fibre), **articulated** | male | | SC adapter (device), **with latch arms** | keyed, **push-pull** | 8 mm |
+| `st` | ST/PC plug (fibre), **articulated** | male | | ST adapter (device) | keyed, **bayonet nut** | 4 mm |
 
 **Gender and role are kept apart.** *Gender* is the contact gender of the
 standard; *role* is geometric: the plug enters, the receptacle receives. An
@@ -101,8 +102,8 @@ length, servo, jumper, battery and balance housings, BNC studs and slots,
 inner cavities, overmolds) are **approximate** and marked so in
 [`connectors.py`](https://github.com/drscaon/filaire/blob/main/src/filaire/connectors.py), each with its sources. The
 standards themselves were not consulted. Connectors are simplified: no
-latches that move, no contacts inside the holes, no logos; only the FC, LC
-and SC connectors have threads, latches and moving parts (below).
+latches that move, no contacts inside the holes, no logos; only the FC, LC,
+SC and ST connectors have threads, latches and moving parts (below).
 Families that come from one maker's product line are given generic names
 (battery plug, balance plug, jumper wire), with their geometry drawn from
 public dimensions.
@@ -207,3 +208,32 @@ and the contacts are compliant), held within 0.5 mm, then out by the grip
 Approximate, and marked so in `connectors.py`: the housings, the grip, the
 latch arms and their springs, the ferrule spring's rate and travel, and the
 adapter; only the ferrule's diameter and force are from a source.
+
+## Articulated connectors: the ST plug
+
+The ST fibre plug (IEC 61754-2, BFOC/2.5) couples by a bayonet: its nut turns
+a quarter turn over the adapter's two studs.
+
+- **body** (what the cable holds): a Ø4 nose with a key at +X, then the body
+  and the boot;
+- **coupling nut** (`Nut`, `UsdPhysics.RevoluteJoint` about +Z, free, a little
+  friction): Ø9.6 outside, Ø6.5 bore, 7.5 mm long; two slots, at ±Y, each an
+  entry from the front, a quarter-turn arc, then a short notch at the arc's
+  end that the stud is pushed back into by the ferrule's spring, which keeps
+  the nut from turning back on its own (`filaire:bayonetTurn`, 90°);
+- **ferrule** (`Ferrule`, prismatic, a linear drive as its spring): Ø2.5; mated,
+  its force is drawn in 7.8 to 11.8 N, an estimate (the FC and SC range: the
+  standard's public preview gives no force);
+- the fixed **ST adapter**: a barrel with a keyway for the nose's key and two
+  studs at ±Y, the other ferrule in a sleeve.
+
+`filaire sim-test` pushes the plug in (20 N), turns the nut a quarter turn (a
+speed servo, torque capped at 0.05 N·m), lets go in 0.3 s, pulls the plug with
+20 N, then pushes it, turns the nut back and pulls it off with 5 N: the plug
+must be coupled within 0.2 mm, the nut within 10° of a quarter turn, its spring
+within 10 % of the drawn force, held within 0.5 mm, then off
+([Physics](physics.md)).
+
+Approximate, and marked so in `connectors.py`: the ferrule's force, its
+spring's rate and travel, the nose, the body, the nut and its slots, and the
+adapter; only the ferrule's diameter is from a source.

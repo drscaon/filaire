@@ -25,7 +25,7 @@ Z up, metres, kilograms, `/World` the default prim.
         /Collision/hull_00 …     convex parts (MeshCollisionAPI convexHull, purpose guide)
         /MateFrame               origin on the mating plane, +Z = insertion direction
       /Attach                    PhysicsFixedJoint to the end segment
-      /Nut, /Latch, /Grip, /Ferrule  an articulated plug's (FC, LC, SC) moving parts: rigid bodies placed like
+      /Nut, /Latch, /Grip, /Ferrule  an articulated plug's (FC, LC, SC, ST) moving parts: rigid bodies placed like
                                  the Body, each with its Visual and Collision
       /NutJoint                  PhysicsRevoluteJoint about the Body's +Z (angular drive: damping only),
                                  filaire:jointFriction, filaire:threadPitch, filaire:threadClearance

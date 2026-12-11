@@ -45,7 +45,7 @@ none. A cable or socket without such a receptacle does not list the aspect.
 | `variation:end_b_opening_m` | clearance | uniform over the opening's published tolerance, width and height each ([Sources](sources.md)) | the same at end b (the `usb_c` extension) |
 | `variation:opening_m` | clearance | uniform over the opening's published tolerance, width and height each ([Sources](sources.md)) | the fixed receptacles of `sockets.usdc` (USB-C, USB-A ports) |
 | `variation:extraction_force_n` | mating | uniform over the receptacle's published extraction force, in N ([Sources](sources.md)) | the fixed receptacles of `sockets.usdc` whose extraction force is published with both limits (USB-C, USB-A, HDMI); also written as `filaire:extractionForce` |
-| `variation:end_a_spring_force_n` | mating | uniform over the standard's spring force when mated, in N ([Sources](sources.md)) | an articulated plug at end a (FC, LC, SC): its ferrule |
+| `variation:end_a_spring_force_n` | mating | uniform over the standard's spring force when mated, in N ([Sources](sources.md)) | an articulated plug at end a (FC, LC, SC, ST): its ferrule |
 | `variation:end_b_spring_force_n` | mating | uniform over the standard's spring force when mated, in N ([Sources](sources.md)) | the same at end b |
 | `variation:end_a_thread_clearance_m` | clearance | uniform over the 6H band of its thread (ISO 965-1), in m ([Sources](sources.md)) | an articulated plug at end a (FC): its coupling nut's thread |
 | `variation:end_b_thread_clearance_m` | clearance | uniform over the 6H band of its thread (ISO 965-1), in m ([Sources](sources.md)) | the same at end b |
@@ -82,4 +82,5 @@ none. A cable or socket without such a receptacle does not list the aspect.
 | `fiber_fc` | 1.0 40 %, 2.0 35 %, 3.0 25 % | 0.01 | slack 60 %, coil 30 %, straight 10 % | fc_plug 100 % | fc_plug 100 % | 3 | 40 to 90 | 9 to 10 |  |
 | `fiber_lc` | 1.0 40 %, 2.0 35 %, 3.0 25 % | 0.01 | slack 60 %, coil 30 %, straight 10 % | lc_plug 100 % | lc_plug 100 % | 3 | 40 to 90 | 3.6 to 4.4 |  |
 | `fiber_sc` | 1.0 40 %, 2.0 35 %, 3.0 25 % | 0.01 | slack 60 %, coil 30 %, straight 10 % | sc_plug 100 % | sc_plug 100 % | 3 | 40 to 90 | 9 to 10 |  |
+| `fiber_st` | 1.0 40 %, 2.0 35 %, 3.0 25 % | 0.01 | slack 60 %, coil 30 %, straight 10 % | st_plug 100 % | st_plug 100 % | 3 | 40 to 90 | 9 to 10 |  |
 <!-- declared: end -->

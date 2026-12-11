@@ -26,8 +26,10 @@ Part of the [Filaire](../README.md) documentation.
   The LC plug's latch and the SC plug's grip and adapter arms, their geometry
   and springs, are estimates (the standards' figures that place them were not
   available). The SC check allows 10 % on the spring (the plug settles on the
-  undercut catches). The BNC's sleeve and the RJ45 latch still move with their
-  plug; articulating them, and the ST, DisplayPort and SATA plugs, comes next.
+  undercut catches). The ST plug's nut, body and adapter and its ferrule's
+  force are estimates (the standard's public preview gives only the ferrule's
+  diameter). The BNC's sleeve and the RJ45 latch still move with their
+  plug; articulating them, and the DisplayPort and SATA plugs, comes next.
   In Blender, a fixed receptacle's latch arm is anchored to one of the
   receptacle's passive colliders.
 - **Elastic, straight rest shape.** No plastic set (a real cable keeps its
