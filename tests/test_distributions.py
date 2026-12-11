@@ -94,8 +94,7 @@ def test_drawn_as_declared(preset, monkeypatch):
             )
             variants = generator.end_variants(preset, end)
             kinds = {CONNECTORS[k].articulated for k, _ in map(end_connector, variants) if k} - {""}
-            if kind == "thread":
-                kinds &= articulated.THREADED
+            kinds &= articulated.THREADED if kind == "thread" else articulated.SPRUNG
             if not kinds:
                 assert not len(values), f"{what}: drawn, but no articulated plug that draws it"
                 continue
@@ -207,7 +206,7 @@ def test_socket_extractions_drawn_as_declared():
 def test_socket_threads_drawn_as_declared():
     """An articulated fixed receptacle (the FC adapter) draws its barrel's thread clearance uniformly
     over the 6g band; with the clearance aspect off, the middle."""
-    keys = [k for k in CONNECTORS if CONNECTORS[k].articulated]
+    keys = [k for k in CONNECTORS if CONNECTORS[k].articulated in articulated.SOCKETS]
     assert keys == ["fc", "lc", "sc", "st"]
     lo, hi = threads.clearance_range("external", fc.PITCH, fc.MAJOR)
     v = np.array([generator.socket_threads(keys, seed, generator.Variations())["fc"] for seed in range(N)])

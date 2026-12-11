@@ -177,7 +177,7 @@ def make_cable(
     rng_thread, rng_spring = _rng(seed, index, "thread"), _rng(seed, index, "spring")
     for end in ("a", "b"):
         kinds = [CONNECTORS[k].articulated for k, _ in map(end_connector, options[end]) if k]
-        kinds = [k for k in kinds if k]
+        kinds = [k for k in kinds if k in articulated.SPRUNG]  # only these draw anything
         if not kinds:
             continue
         u_thread, u_spring = float(rng_thread.uniform()), float(rng_spring.uniform())  # always drawn

@@ -2,7 +2,8 @@
 
 A family (ConnectorSpec.articulated) names its module: fc (a coupling nut screwed onto a thread, a
 sprung ferrule), lc (a sprung latch, a sprung ferrule), sc (a sliding grip, a sprung ferrule, and
-two sprung latch arms in its fixed receptacle) or st (a bayonet coupling nut, a sprung ferrule).
+two sprung latch arms in its fixed receptacle), st (a bayonet coupling nut, a sprung ferrule) or
+bnc (a bayonet coupling sleeve; no spring, and its jacks derived from the plug as before).
 What is drawn for a plug: the ferrule's spring force when mated, uniform over its standard's range
 (aspect mating), and, for a threaded family, its nut's thread clearance in the 6H band (aspect
 clearance); for a fixed receptacle, its thread clearance in the 6g band. The middle of each range
@@ -11,9 +12,11 @@ when the aspect is off.
 
 from __future__ import annotations
 
-from . import fc, lc, sc, st, threads
+from . import bnc, fc, lc, sc, st, threads
 
-MODULES = {"fc": fc, "lc": lc, "sc": sc, "st": st}
+MODULES = {"fc": fc, "lc": lc, "sc": sc, "st": st, "bnc": bnc}
+SPRUNG = {"fc", "lc", "sc", "st"}  # a sprung ferrule: its force when mated is drawn
+SOCKETS = {"fc", "lc", "sc", "st"}  # a fixed receptacle of their own (the others: derived)
 THREADED = {"fc"}
 
 
@@ -30,6 +33,8 @@ def thread_range(kind: str, part: str) -> tuple[float, float]:
 
 def draw(kind: str, u_spring: float, u_thread: float, mating: bool = True, clearance: bool = True) -> dict:
     """What a plug of the family draws, from two uniform numbers (the middle when an aspect is off)."""
+    if kind not in SPRUNG:
+        return {}
     lo, hi = spring_range(kind)
     out = {"spring_force": lo + (u_spring if mating else 0.5) * (hi - lo)}
     if kind in THREADED:
@@ -46,6 +51,8 @@ def plug(kind: str, cable_color: str, drawn: dict) -> dict:
     """{"frame": (visuals, hulls, mass, com, inertia), "moving": [moving.MovingPart]}."""
     if kind == "fc":
         return fc.plug(cable_color, drawn["spring_force"], drawn["nut_clearance"])
+    if kind not in SPRUNG:
+        return MODULES[kind].plug(cable_color)
     return MODULES[kind].plug(cable_color, drawn["spring_force"])
 
 

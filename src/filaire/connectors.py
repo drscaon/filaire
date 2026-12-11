@@ -1009,6 +1009,7 @@ CONNECTORS: dict[str, ConnectorSpec] = {
         gender="male",
         keying="reversible",
         twist=90.0,
+        articulated="bnc",  # the sleeve turns on its own joint (bnc.py); the jacks are derived as before
         layers=[
             Layer(0.0, 4.95, _BNC_FRONT),  # slot entries; pin and outer contact
             Layer(4.95, 7.05, g2.union(_BNC_SLEEVE.difference(_BNC_ARC), _BNC_INNER)),  # the turn

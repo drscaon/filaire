@@ -53,7 +53,7 @@ other ends…).
 | | `jumper_wire` | round Ø1.3 mm | jumper pin or socket | jumper pin, jumper socket |
 | | `battery_lead` | figure-8, 2 × Ø4.0 mm silicone, red and black | battery plug, female (3.5 mm bullets) | stripped, battery plug male (extension) |
 | | `balance_lead` | flat, 5 × 1.2 mm silicone, black and 4 red | balance plug 5-pin 2.5 mm (4S) | stripped, cut |
-| Lab | `bnc_coax` | round Ø4.95 mm (RG-58), stiff | BNC plug | BNC plug, BNC jack (extension), stripped |
+| Lab | `bnc_coax` | round Ø4.95 mm (RG-58), stiff | BNC plug (articulated: coupling sleeve) | BNC plug, BNC jack (extension), stripped |
 | Telephone | `coiled_handset` | coil Ø8.5 mm of Ø2.8 mm wire, straight 4–8 cm leads | RJ9 plug | RJ9 plug |
 | Fibre optics | `fiber_fc` | round Ø3 mm simplex, LSZH | FC/PC plug (articulated: nut and sprung ferrule) | FC/PC plug |
 | | `fiber_lc` | round Ø2 mm simplex, LSZH | LC/PC plug (articulated: latch and sprung ferrule) | LC/PC plug |
