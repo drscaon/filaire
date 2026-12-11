@@ -31,7 +31,7 @@ import math
 import numpy as np
 
 from .mesh3d import TriMesh, merge
-from .moving import MovingPart, box, cone, cylinder_hull, props, ring, shift
+from .moving import MovingPart, box, cone, cylinder_hull, pocketed_box, props, ring, shift
 
 MM = 1e-3
 SPRING_FORCE = (5.0, 6.0)  # N, ferrule compression force when mated (IEC 61754-20)
@@ -55,7 +55,8 @@ LUG = (
 )  # from, to (back from the hinge), width, height, ramp
 UNDERCUT = 0.15 * MM  # the lug's back face leans back at its top beyond the rest tilt: a pull lifts it
 LATCH_RATE = 0.02  # N m/rad, the latch's torsion spring
-LATCH_RANGE = (-0.3, 0.02)  # rad from rest: pressed down, a little up
+LATCH_RANGE = (-0.235, 0.02)  # rad from rest: pressed down into its pocket, a little up
+POCKET = (1.7 * MM, 1.25 * MM, -2.8 * MM)  # under the plate, in the housing's top: half width, depth, from z
 BORE = 2.30 * MM  # adapter: half width of the bore (0.05 mm around the housing)
 CEIL = 3.30 * MM  # the bore's ceiling, above the housing (room for the latch)
 WALL = 1.0 * MM
@@ -129,20 +130,20 @@ def _mesh_of(points: np.ndarray) -> TriMesh:
 
 def plug(cable_color: str, spring_force: float) -> dict:
     """The LC plug's three bodies: {"frame": (visuals, hulls, mass, com, inertia), "moving": [...]}."""
-    housing = box(-HW, HW, -HW, HW, *HOUSING)
+    housing = pocketed_box(-HW, HW, -HW, HW, *HOUSING, *POCKET, HINGE[1])
     boot = cone(BOOT[0], BOOT[1], HOUSING[0], -BOOT[2])
     boot = TriMesh(boot.points, boot.faces[:, [0, 2, 1]])  # built with z1 < z0
-    m_h, c_h, i_h = props([housing], DENSITY["housing"])
+    m_h, c_h, i_h = props(housing, DENSITY["housing"])
     m_b, c_b, i_b = props([boot], DENSITY["housing"])
     mass = m_h + m_b
     com = (m_h * c_h + m_b * c_b) / mass
     inertia = shift(i_h, m_h, c_h - com) + shift(i_b, m_b, c_b - com)
     hulls = [
-        housing.points,
+        *(h.points for h in housing),
         cylinder_hull(BOOT[0], -12 * MM - 8 * MM, HOUSING[0]),
         cylinder_hull(BOOT[1] + 0.3 * MM, -BOOT[2], -20 * MM),
     ]
-    frame_vis = [(housing, HOUSING_COLOR, "plastic"), (boot, cable_color, "plastic")]
+    frame_vis = [(merge(housing), HOUSING_COLOR, "plastic"), (boot, cable_color, "plastic")]
 
     plate, lug = _lever_points(REST)
     plate_m, lug_m = _mesh_of(plate), _mesh_of(lug)

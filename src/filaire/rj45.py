@@ -30,7 +30,7 @@ import numpy as np
 
 from . import geometry2d as g2
 from .mesh3d import TriMesh, extrude, merge
-from .moving import MovingPart, box, props, shift
+from .moving import MovingPart, box, pocketed_box, props, shift
 
 MM = 1e-3
 HW, HH = 11.68 / 2 * MM, 6.60 / 2 * MM  # housing: half width, half height
@@ -43,7 +43,8 @@ LEVER = (4.2 * MM, 0.6 * MM, 15.0 * MM)  # tab: width, thickness, length back fr
 LUG = (4.0 * MM, 7.0 * MM, 4.2 * MM, 1.0 * MM, 1.6 * MM)  # shoulder: from, to, width, height, ramp
 UNDERCUT = 0.15 * MM  # the shoulder's back face leans back at its top beyond the rest tilt
 LATCH_RATE = 0.03  # N m/rad, the latch's spring
-LATCH_RANGE = (-0.25, 0.02)  # rad from rest: pressed down, a little up
+LATCH_RANGE = (-0.10, 0.02)  # rad from rest: pressed down into its pocket, a little up
+POCKET = (2.3 * MM, 0.55 * MM, -2.3 * MM)  # under the tab, in the housing's top: half width, depth, from z
 GAP = 0.06 * MM  # the bore around the housing
 CEIL = 4.9 * MM  # the bore's ceiling, above the housing (room for the latch at rest)
 WALL = 1.0 * MM
@@ -109,18 +110,18 @@ def _mesh_of(points: np.ndarray) -> TriMesh:
 
 def plug(cable_color: str) -> dict:
     """The RJ45 plug's two bodies: {"frame": (visuals, hulls, mass, com, inertia), "moving": [latch]}."""
-    housing = box(-HW, HW, -HH, HH, *HOUSING)
+    housing = pocketed_box(-HW, HW, -HH, HH, *HOUSING, *POCKET, HINGE[1])
     from shapely import affinity
 
     bw, bh, br, back = BOOT
     outline = affinity.scale(g2.rrect(bw, bh, br), MM, MM, origin=(0, 0))
     boot = extrude(outline, back, HOUSING[0])
-    m_h, c_h, i_h = props([housing], DENSITY)
+    m_h, c_h, i_h = props(housing, DENSITY)
     m_b, c_b, i_b = props([boot], DENSITY)
     mass = m_h + m_b
     com = (m_h * c_h + m_b * c_b) / mass
     inertia = shift(i_h, m_h, c_h - com) + shift(i_b, m_b, c_b - com)
-    hulls = [housing.points] + [
+    hulls = [h.points for h in housing] + [
         np.vstack(
             [
                 np.c_[np.asarray(q.exterior.coords)[:-1], np.full(len(q.exterior.coords) - 1, z)]
@@ -129,7 +130,7 @@ def plug(cable_color: str) -> dict:
         )
         for q in g2.convex_parts(outline)
     ]
-    frame_vis = [(housing, CLEAR, "clear"), (boot, BOOT_COLOR, "plastic")]
+    frame_vis = [(merge(housing), CLEAR, "clear"), (boot, BOOT_COLOR, "plastic")]
 
     plate, lug = _lever_points(REST)
     plate_m, lug_m = _mesh_of(plate), _mesh_of(lug)

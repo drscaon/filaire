@@ -86,6 +86,22 @@ def box(x0, x1, y0, y1, z0, z1) -> TriMesh:
     return TriMesh(P, np.array(F, dtype=np.int64))
 
 
+def pocketed_box(x0, x1, y0, y1, z0, z1, half_width, depth, pz0, pz1) -> list[TriMesh]:
+    """A box with a pocket in its top face (+Y), in convex boxes: centred on x = 0, `half_width` to
+    each side, `depth` deep, from z = pz0 to pz1. It is the room a latch's tail is pressed into."""
+    yp = y1 - depth
+    out = [
+        box(x0, x1, y0, yp, z0, z1),
+        box(x0, -half_width, yp, y1, z0, z1),
+        box(half_width, x1, yp, y1, z0, z1),
+    ]
+    if pz0 > z0:
+        out.append(box(-half_width, half_width, yp, y1, z0, pz0))
+    if pz1 < z1:
+        out.append(box(-half_width, half_width, yp, y1, pz1, z1))
+    return out
+
+
 def cylinder_hull(r: float, z0: float, z1: float, n: int = 16) -> np.ndarray:
     th = np.linspace(0, 2 * np.pi, n, endpoint=False)
     return np.array([[r * math.cos(t), r * math.sin(t), z] for z in (z0, z1) for t in th])
