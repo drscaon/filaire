@@ -64,6 +64,8 @@ PLUG_CABLE = {
     "lc": "fiber_lc",
     "sc": "fiber_sc",
     "st": "fiber_st",
+    "sata": "sata_data",
+    "dp": "displayport",
 }
 # how each preset is shown: length (m), layout
 SHOW = {

@@ -31,8 +31,10 @@ Part of the [Filaire](../README.md) documentation.
   diameter). The BNC's sleeve turns but does not slide: its wave spring and
   the detents at the end of its slots are not modelled. The RJ45 latch's
   geometry and spring are estimates; the coupler on a cable has no recess, so
-  a plug in it is not latched. The DisplayPort and SATA plugs are not in the
-  catalogue yet.
+  a plug in it is not latched. The DisplayPort and SATA latches' geometry and
+  springs are estimates, and the SATA latch's strength (20 N in the check) has
+  no public figure. A DisplayPort plug has no contacts or tongue slot: its
+  shell is solid.
   In Blender, a fixed receptacle's latch arm is anchored to one of the
   receptacle's passive colliders.
 - **Elastic, straight rest shape.** No plastic set (a real cable keeps its

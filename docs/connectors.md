@@ -33,6 +33,8 @@ colliders, masses and insertion results do not depend on them.
 | `usb_a` | USB-A plug | male | | USB-A port | keyed | 12 mm |
 | `usb_micro` | Micro-B plug | male | | Micro-B port | keyed | 5.6 mm |
 | `hdmi_a` | HDMI plug | male | HDMI receptacle | HDMI port | keyed | 9.5 mm |
+| `dp` | DisplayPort plug, **articulated** | male | | DisplayPort receptacle (device), **with latch holes** | keyed, **latching** | 8.5 mm |
+| `sata` | SATA cable connector, **articulated** | female | | SATA signal connector (device), **with depressions** | keyed (L), **latching** | 7 mm |
 | `rj45` | RJ45 plug, **articulated** | male | RJ45 coupler | RJ45 jack, **with a latch recess** | keyed, **latching** | 14 mm |
 | `rj9` | RJ9 plug | male | | RJ9 handset jack | keyed | 10 mm |
 | `jack35` | 3.5 mm plug | male | 3.5 mm socket | 3.5 mm socket | none | 15 mm |
@@ -103,7 +105,7 @@ inner cavities, overmolds) are **approximate** and marked so in
 [`connectors.py`](https://github.com/drscaon/filaire/blob/main/src/filaire/connectors.py), each with its sources. The
 standards themselves were not consulted. Connectors are simplified: no
 latches that move, no contacts inside the holes, no logos; only the FC, LC,
-SC, ST, BNC and RJ45 connectors have threads, latches and moving parts (below).
+SC, ST, BNC, RJ45, DisplayPort and SATA connectors have threads, latches and moving parts (below).
 Families that come from one maker's product line are given generic names
 (battery plug, balance plug, jumper wire), with their geometry drawn from
 public dimensions.
@@ -290,4 +292,61 @@ coupler is checked for insertion and keying with the latch held to the plug.
 Approximate, and marked so in `connectors.py`: the latch's geometry and
 spring, the jack, the boot; the housing's width and height and the latch
 strength are from sources.
+
+## Articulated connectors: the DisplayPort plug
+
+The DisplayPort plug (standard size) latches into its receptacle:
+
+- **shell and overmold** (the body): the shell 16.10 × 4.76 mm, D-shaped
+  (one bottom corner cut), 8.5 mm of it in the receptacle;
+- **latch arms** (`Latch_R`, `Latch_L`, `UsdPhysics.RevoluteJoint` about X at
+  their back, in the overmold, an angular drive as each one's spring): each
+  ends in a hook standing up through the top of the shell, a ramp in front
+  and a back face leaning back, so that a pull draws it up into its hole;
+- **release button** (`Button`, `UsdPhysics.PrismaticJoint` along Y in the
+  overmold's top, a linear drive as its spring): its stem rests just above
+  both arms and presses them down.
+
+The fixed **DisplayPort receptacle** (`sockets.usdc`) is the family's own: its
+shell around the plug with two latch holes in its top, and its back. It
+carries the published forces: insertion 44.1 N at most, the latch holding
+49.0 N at least.
+
+`filaire sim-test` pushes the plug in (up to 15 N), lets go, draws it back
+with 2 N, pulls it with 49 N, then presses the button with 5 N and pulls with
+3 N: latched within 0.2 mm, held within 0.5 mm, then out
+([Physics](physics.md)).
+
+Approximate, and marked so in `connectors.py`: the chamfer, the arms, hooks
+and button and their springs, the overmold and the receptacle; the shell's
+size and the forces are from sources.
+
+## Articulated connectors: the SATA cable connector
+
+The SATA signal cable connector (7 positions, 1.27 mm pitch) is female: it
+slides over the device connector's L-shaped tongue. A latching one carries a
+metal latch spring on its top:
+
+- **housing** (the body): 10 × 4.2 mm, 7 mm of it in the device connector,
+  with the cavity around the tongue and its L-shaped key, and the overmold;
+- **latch** (`Latch`, `UsdPhysics.RevoluteJoint` about X at its root, fixed
+  at the housing's front, an angular drive as its spring): a thin plate whose
+  tail behind is the release tab, with two shoulders on top pointing up, their
+  back faces leaning back.
+
+The fixed **SATA signal connector** (`sockets.usdc`) is the family's own: the
+tongue with its key, the floor and walls, the top cover with two depressions
+in its underside that the shoulders snap up into, and the back wall. It
+carries the published forces: insertion 45 N at most, extraction 10 N at
+least. The arrangement is that of a latching SATA connector (US 7083459 B1);
+no public figure for the latch's strength was found, so the check pulls with
+20 N, twice the least extraction force without a latch.
+
+`filaire sim-test` pushes the connector in, lets go, draws it back with 2 N,
+pulls it with 20 N, then presses the tab (30 mN·m) and pulls with 3 N:
+latched within 0.2 mm, held within 0.5 mm, then out.
+
+Approximate, and marked so in `connectors.py`: the housing, the tongue, the
+latch and its spring, the device connector, and the strength; the pitch and
+the forces are from sources.
 

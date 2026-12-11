@@ -21,7 +21,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from . import cable, fc, lc, sc, st, threads
+from . import cable, dp, fc, lc, sata, sc, st, threads
 from .catalog import CONNECTOR_FRICTION, CONNECTOR_RESTITUTION, JACKETS, POISSON, PRESETS
 from .connectors import CONNECTORS
 
@@ -344,6 +344,65 @@ SOURCES = {
         "length of insulated core and of bare copper at a stripped end",
         note="12 mm of core out of the jacket and 6 mm of bare copper, as for a screw terminal",
     ),
+    "dp_mating": Source(
+        "datasheet",
+        "Molex DisplayPort 47271/47272: insertion force 44.1 N max, withdrawal 9.8 to 39.2 N "
+        "(without latch), latch strength pull force 49.0 N min",
+        (
+            "https://www.tti.com/content/dam/ttiinc/manufacturers/molex/doc/molex-displayport-interconnect-"
+            "system-datasheet-specification.pdf",
+        ),
+    ),
+    "dp_shell": Source(
+        "datasheet",
+        "Adam Tech DPC DisplayPort receptacles: opening 16.10 × 4.76 mm",
+        ("https://dtsheet.com/doc/1419298/display-port-and-mini-display-port",),
+    ),
+    "dp_latch": Source(
+        "estimate",
+        "the DisplayPort latch arms, hooks and release button, their springs, the chamfer and "
+        "the receptacle's depth",
+        note="the plug has two metal latches, left and right, and a release on its cover (Molex 47271); "
+        "their sizes are not in the public datasheets",
+    ),
+    "dp_cable": Source(
+        "datasheet",
+        "DisplayPort 1.2 cables, 28 AWG: StarTech DISPL2M, O.D. 7.3 mm; StarTech DP12-CABLE-10FTW, O.D. "
+        "7.5 mm, 184 g for 3 m with its connectors",
+        (
+            "https://docs.rs-online.com/7ae6/A700000015091652.pdf",
+            "https://docs.rs-online.com/049a/A700000013471659.pdf",
+        ),
+    ),
+    "sata_mating": Source(
+        "datasheet",
+        "Molex SATA signal cable assemblies (with and without latch): mating force 45 N max, unmating force "
+        "10 N min",
+        ("https://issuu.com/molex/docs/mx10_i/2",),
+    ),
+    "sata_pitch": Source(
+        "datasheet",
+        "TE SATA receptacle (cable-to-board, 7 + 15 positions): 1.27 mm centerline (pitch)",
+        ("https://docs.rs-online.com/5ea2/A700000013663725.pdf",),
+    ),
+    "sata_latch": Source(
+        "estimate",
+        "the SATA latch spring: its size, rest angle, spring and shoulders, and the strength the check pulls "
+        "with",
+        ("https://patents.google.com/patent/US7083459",),
+        note="the arrangement is that of a latching connector patent: a spring fixed at the housing's front, "
+        "shoulders pointing up into depressions under the mating connector's top cover, a release tab "
+        "pressed down; no public figure for the sizes or the latch strength was found, so the check pulls "
+        "with 20 N, twice the published least unmating force without a latch",
+    ),
+    "sata_cable": Source(
+        "estimate",
+        "width, thickness and weight of a flat SATA twinax data cable",
+        ("https://www.mouser.com/new/3m/3m-5602-cable-assemblies",),
+        note="3M 5602: 26 AWG solid wire in differential pairs, up to 1 m; from the cross-section: 4 signal "
+        "and 3 drain wires about 1.2 mm apart, 1.6 mm thick, copper (8.96 g/cm³) and a foamed dielectric "
+        "and PVC jacket (0.9 to 1.4 g/cm³)",
+    ),
     "fiber_simplex": Source(
         "datasheet",
         "simplex fibre patch cord, Ø 3.0 mm: Prysmian UCFIBRE simplex D42, 3.0 ± 0.1 mm, nominal 10 kg/km; "
@@ -465,6 +524,8 @@ DIAMETER = {  # preset: (source, range the source gives, mm) for the profile's d
     "fiber_lc": ("fiber_simplex_2mm", 1.85, 2.15),
     "fiber_sc": ("fiber_simplex", 2.8, 3.2),
     "fiber_st": ("fiber_simplex", 2.8, 3.2),
+    "sata_data": ("sata_cable", None, None),
+    "displayport": ("dp_cable", 7.3, 7.5),
 }
 
 _PAIR = 2 * 32.7, 2 * 49.1  # two silicone wires, 14 or 12 AWG
@@ -497,6 +558,8 @@ WEIGHT = {  # preset: (source, range the source gives, g/m) for the linear densi
     "fiber_lc": ("fiber_simplex_2mm", 3.6, 4.4),
     "fiber_sc": ("fiber_simplex", 9.0, 10.0),
     "fiber_st": ("fiber_simplex", 9.0, 10.0),
+    "sata_data": ("sata_cable", None, None),
+    "displayport": ("dp_cable", None, 184.0 / 3),  # under the 3 m cable with its connectors
 }
 
 FRICTION = {  # jacket: (source, range the source gives)
@@ -605,6 +668,15 @@ def _materials() -> list[Value]:
         Value("st.SPRING_FORCE.max", st.SPRING_FORCE[1], "N", "st_estimate"),
         Value("st.SPRING_RATE", st.SPRING_RATE * 1e-3, "N/mm", "st_estimate"),
         Value("st.TURN", st.TURN, "degrees", "st_estimate"),
+        Value("dp.WIDTH", dp.WIDTH, "mm", "dp_shell", 16.10, 16.10),
+        Value("dp.HEIGHT", dp.HEIGHT, "mm", "dp_shell", 4.76, 4.76),
+        Value("dp.LATCHED_MIN", dp.LATCHED_MIN, "N", "dp_mating", 49.0, 49.0),
+        Value("dp.ARM_RATE", dp.ARM_RATE, "N m/rad", "dp_latch"),
+        Value("dp.CHAMFER", dp.CHAMFER, "mm", "dp_latch"),
+        Value("sata.PITCH", sata.PITCH * 1e3, "mm", "sata_pitch", 1.27, 1.27),
+        Value("sata.LATCH_RATE", sata.LATCH_RATE, "N m/rad", "sata_latch"),
+        Value("sata.REST", sata.REST, "rad", "sata_latch"),
+        Value("sata.LATCH_STRENGTH", sata.LATCH_STRENGTH, "N", "sata_latch"),
     ]
     for kind in ("external", "internal"):
         lo, hi = threads.clearance_range(kind, fc.PITCH, fc.MAJOR)

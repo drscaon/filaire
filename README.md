@@ -17,7 +17,7 @@
 </p>
 
 Filaire generates cables of standard types (power cords, USB, Ethernet,
-HDMI, audio, microphone, speaker wire, sensor, ribbon and coiled handset
+HDMI, DisplayPort, SATA, audio, microphone, speaker wire, sensor, ribbon and coiled handset
 cords, DC barrel and Micro-USB, CAN bus, BNC coaxial leads, and the leads of robots and
 drones: servo, battery, balance and jumper wires) with their real connectors, **male and female**, or with cut or
 stripped ends, and exports them to **OpenUSD** as physics-ready assets: a
@@ -61,7 +61,7 @@ cord, FC, LC, SC and ST fibre patch cords; imported from the OpenUSD files into 
   slack random curve or coiled on the floor.
 - Puts on **each end, independently**, a connector plug, a receptacle on a
   cable (the female end of an extension or a coupler), a clean cut or a
-  stripped end with the cores out: 33 connector families, 52 end variants,
+  stripped end with the cores out: 35 connector families, 54 end variants,
   any of them on any cable.
 - Models the cable as a **Kirchhoff rod**: rigid segments of 1.5 cable
   widths, joints with twist and bending springs `G·J / L` and `E·I / L`
@@ -87,7 +87,10 @@ cord, FC, LC, SC and ST fibre patch cords; imported from the OpenUSD files into 
   its ferrule's spring. A BNC plug's coupling sleeve turns on its own hinge
   in the same way, around a body that does not. An RJ45 plug's latch is a
   sprung tab on a hinge: it snaps into the jack and holds 89 N, the published
-  strength, until pressed.
+  strength, until pressed. A DisplayPort plug's two latch arms are sprung
+  bodies, and its release button a third that presses both; a SATA cable
+  connector's latch spring snaps up under the device connector's cover until
+  its tab is pressed.
 - Exports **OpenUSD**: one rigid body per segment and per connector, each
   with *one* visual mesh (so every DCC imports one object per body), mass,
   centre of mass and inertia, convex collision parts, joints with drives,
@@ -110,8 +113,10 @@ cord, FC, LC, SC and ST fibre patch cords; imported from the OpenUSD files into 
   adapter's arms when pulled by the cable and freed when pulled by the grip,
   an ST plug coupled by a quarter turn of its nut, pulled, then uncoupled,
   a BNC plug coupled the same way by its sleeve, in its fixed jack and the
-  one on a cable, and an RJ45 plug latched, pulled with 89 N, then released
-  by pressing its tab.
+  one on a cable, an RJ45 plug latched, pulled with 89 N, then released
+  by pressing its tab, a DisplayPort plug latched, pulled with 49 N, then
+  released by its button, and a SATA cable connector latched, pulled, then
+  released by its tab.
 - **A Blender add-on** (`filaire blender-addon`): rigid bodies and
   constraints set up on every USD import, and the same drop check in
   Blender (`filaire blender-test`).
@@ -125,7 +130,7 @@ stands, as on the [Primvaria engine matrix](https://primvaria.com/#engines):
 |---|---|
 | OpenUSD validators (`usdchecker`) | **tested**: every preset, with and without physics, in CI |
 | Blender | **tested**: every preset dropped through the add-on (`filaire blender-test`) |
-| MuJoCo | **tested**: drop, cantilever sag, coil, insertion of every preset, screwing of the FC plug, latching of the LC, SC and RJ45 plugs, coupling of the ST and BNC plugs (`filaire sim-test`) |
+| MuJoCo | **tested**: drop, cantilever sag, coil, insertion of every preset, screwing of the FC plug, latching of the LC, SC, RJ45, DisplayPort and SATA connectors, coupling of the ST and BNC plugs (`filaire sim-test`) |
 | NVIDIA Isaac Sim (PhysX) | not tested yet (needs an NVIDIA RTX GPU); `UsdPhysics` joints, PhysX settings in a layer over each file |
 
 ## Installation
@@ -244,7 +249,7 @@ Conventions and continuous integration: [Development](https://github.com/drscaon
 | Page | What it holds |
 |---|---|
 | [Usage in depth](https://github.com/drscaon/filaire/blob/main/docs/usage.md) | Every option of `filaire generate` and the preset list. |
-| [Connectors](https://github.com/drscaon/filaire/blob/main/docs/connectors.md) | The 33 connector families and their end variants: dimensions, sources, keying, and what is simplified. |
+| [Connectors](https://github.com/drscaon/filaire/blob/main/docs/connectors.md) | The 35 connector families and their end variants: dimensions, sources, keying, and what is simplified. |
 | [OpenUSD layout and contract](https://github.com/drscaon/filaire/blob/main/docs/openusd.md) | How a cable is laid out in the file, the ground and physics scene, and what the Primvaria contract writes on every cable. |
 | [What each cable draws](https://github.com/drscaon/filaire/blob/main/docs/variation.md) | How every drawn value follows its preset, and every preset's numbers, checked by a test against what the generator draws. |
 | [Sources of the physical values](https://github.com/drscaon/filaire/blob/main/docs/sources.md) | Where every diameter, weight, stiffness and friction comes from (a cable datasheet, a table, or an estimate and what it rests on), checked by a test. Standards are used for their numbers only: [How the suite uses standards](https://github.com/drscaon/primvaria/blob/main/docs/standards.md). |
