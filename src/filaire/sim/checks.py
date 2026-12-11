@@ -33,7 +33,7 @@ import mujoco
 import numpy as np
 from pxr import Usd
 
-from .. import rj45
+from .. import rj45, sata
 from .mujoco_model import add_hulls, cable_model, chain_model, coarsen
 from .usd_reader import cable_paths, end_options, read_cable, read_sockets
 
@@ -780,9 +780,11 @@ def run_folder(
                 f"held at 20 N ({s['pulled_20n_at_mm']} mm), out by the grip: {s['released']}"
             )
             continue
-        if sock["attrs"].get("filaire:articulated") == "rj45":  # latched (rj45.py), at its strength
+        kind = sock["attrs"].get("filaire:articulated")
+        if kind in ("rj45", "sata"):  # latched (rj45.py, sata.py), at its strength
             plug.moving = cab.ends[side][0].moving
-            s = latch_check(plug, sock["hulls"], pull=rj45.LATCHED_MIN)
+            strength = rj45.LATCHED_MIN if kind == "rj45" else sata.LATCH_STRENGTH
+            s = latch_check(plug, sock["hulls"], pull=strength)
             res = {"latch": s}
             log(
                 f"latch     {key:<20} {_word(s)}  latched at {s['latched_at_mm']} mm, "

@@ -311,6 +311,21 @@ PRESETS = {
         "layouts": {"slack": 0.5, "coil": 0.4, "straight": 0.1},
         "ends": {"a": {"de15_plug": 1.0}, "b": {"de15_plug": 0.85, "de15_inline": 0.15}},
     },
+    "sata_data": {
+        "category": "Data",
+        "label": "SATA data cable, latching (7 positions)",
+        # 2 shielded pairs and 3 drains side by side in a flat twinax jacket
+        "profile": ("flat", 7, 1.2, 1.6),
+        "conductors": ["#9aa0a6", "#b87333", "#b87333", "#9aa0a6", "#b87333", "#b87333", "#9aa0a6"],
+        "jacket": "pvc",
+        "colors": ["#c0392b", "#1c1c1c", "#2a6fbf"],
+        "lengths": {0.5: 0.6, 1.0: 0.4},
+        "tolerance": 0.01,
+        "youngs_modulus": (100.0, 250.0),
+        "linear_density": (15.0, 22.0),
+        "layouts": {"slack": 0.6, "straight": 0.25, "coil": 0.15},
+        "ends": {"a": {"sata_plug": 1.0}, "b": {"sata_plug": 1.0}},
+    },
     "m8_sensor": {
         "category": "Industrial",
         "label": "Sensor cable, M8 A-coded female (3 or 4 pins), open end",

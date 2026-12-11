@@ -397,6 +397,10 @@ _BNC_CROSS = g2.rotate(g2.rect(16.0, _BNC_SLOT), _BNC_ENTRY)  # both slots, acro
 _BNC_ARC = g2.union(  # each slot's turn: from its entry, 90° clockwise in the plug's frame
     *(g2.rotate(g2.rect(16.0, _BNC_SLOT), _BNC_ENTRY - a) for a in np.linspace(0.0, 90.0, 46))
 )
+# the SATA cable connector's face: the housing minus its cavity around the tongue and its L-shaped key
+_SATA_FACE = g2.rect(10.0, 4.2).difference(
+    g2.union(g2.rect(8.0, 1.2, 0.0, -0.5), g2.rect(0.9, 2.6, 4.25, 0.2))
+)
 _BNC_INNER = g2.circle(8.0)  # outer contact fingers and insulator, inside the jack's barrel
 _BNC_FRONT = g2.union(_BNC_SLEEVE.difference(_BNC_CROSS), _annulus(8.0, 7.0), g2.circle(1.35))
 
@@ -1050,6 +1054,37 @@ CONNECTORS: dict[str, ConnectorSpec] = {
             "interface (barrel 9.78–9.91, sleeve ≥ 10.52 inside, pin 1.32–1.37, 1/4 turn): "
             "https://www.chipfind.net/static/pdf/amphenol/bnc_coaxial_connectors.pdf",
             "coupling nut Ø14.50: https://www.milestek.com/media/descriptions/productspecs/MTCN0001.pdf",
+        ],
+    ),
+    "sata": ConnectorSpec(
+        key="sata",
+        mating=Mating(insertion=(None, 45.0), extraction=(10.0, None), source="sata_mating"),
+        label="SATA signal (7 positions, latching)",
+        standard="Serial ATA (signal segment, 1.27 mm pitch)",
+        gender="female",
+        keying="keyed",
+        articulated="sata",  # the latch spring on its own joint (sata.py)
+        # the housing around the device's L-shaped tongue, what enters the device connector
+        layers=[Layer(0.0, 6.4, _SATA_FACE)],
+        body=[(6.6, g2.rect(10.0, 4.2)), (14.0, g2.rect(11.0, 5.0))],  # housing, overmold
+        inline=None,
+        panel=(3.6, g2.rect(16.0, 8.0)),
+        clearance=0.06,
+        plug_name="SATA cable connector (female, latching)",
+        panel_name="SATA signal connector (device)",
+        color=_BLACK,
+        approximate=[
+            "housing 10 × 4.2, 7 into the device connector; overmold 11 × 5 × 14",
+            "tongue 7.8 × 1.0 with an L-shaped key 0.7 × 2.4 at one end",
+            "latch spring 6 wide, 9 long, 0.3 thick, its root 1 mm behind the front; two shoulders "
+            "1.2 wide, 0.8 high; its spring (sata.py)",
+            "device connector: walls, top cover with two depressions, back wall (sata.py)",
+            "latch strength 20 N in the check (no public figure found)",
+        ],
+        sources=[
+            "pitch 1.27 (7 positions): https://docs.rs-online.com/5ea2/A700000013663725.pdf",
+            "latch: a spring fixed at the front, shoulders up into depressions under the mating "
+            "connector's top cover, a release tab pressed down: https://patents.google.com/patent/US7083459",
         ],
     ),
     "fc": ConnectorSpec(
