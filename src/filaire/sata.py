@@ -52,7 +52,8 @@ SHOULDERS = (2.2 * MM, 1.2 * MM)  # the two shoulders: at x = ±first, each this
 LUG = (1.0 * MM, 2.5 * MM, 0.8 * MM, 1.0 * MM)  # shoulder: from, to (back from the root), height, ramp
 UNDERCUT = 0.1 * MM  # the shoulders' back faces lean back at their top beyond the rest tilt
 LATCH_RATE = 0.01  # N m/rad, the latch spring
-LATCH_RANGE = (-0.25, 0.02)  # rad from rest: pressed down, a little up
+LATCH_RANGE = (-0.195, 0.02)  # rad from rest: pressed down into its pocket, a little up
+POCKET = (3.2 * MM, 0.8 * MM, -3.3 * MM)  # under the plate, in the housing's top: half width, depth, from z
 GAP = 0.06 * MM  # the device connector's walls around the housing
 CEIL = 3.2 * MM  # the top cover's underside, above the housing (room for the latch at rest)
 WALL = 1.0 * MM
@@ -127,13 +128,20 @@ def _housing_pieces() -> list[TriMesh]:
     z0, z1 = TONGUE_Z - 0.2 * MM, FRONT
     bx, by0, by1 = BLADE[0] + C, BLADE[1] - C, BLADE[2] + C
     fx0, fx1, fy1 = FOOT[0] - C, FOOT[1] + C, FOOT[2] + C
+    pw, pd, pz0 = POCKET
     return [
         box(-HW, HW, -HH, by0, z0, z1),  # under the blade
-        box(-HW, fx0, by1, HH, z0, z1),  # over the blade
+        box(-HW, fx0, by1, HH - pd, z0, z1),  # over the blade, under the pocket's floor
         box(fx0, fx1, fy1, HH, z0, z1),  # over the foot
         box(fx1, HW, by0, HH, z0, z1),  # the side beyond the foot
         box(-HW, -bx, by0, by1, z0, z1),  # the side beyond the blade's other end
-        box(-HW, HW, -HH, HH, BACK, z0),  # solid behind the cavity
+        box(-HW, HW, -HH, HH - pd, BACK, z0),  # solid behind the cavity, under the pocket's floor
+        # the top around the pocket the latch's tail is pressed into
+        box(-HW, -pw, HH - pd, HH, BACK, z1),
+        box(pw, fx0, HH - pd, HH, BACK, z1),
+        box(fx0, HW, HH - pd, HH, BACK, z0),
+        box(-pw, pw, HH - pd, HH, BACK, pz0),
+        box(-pw, pw, HH - pd, HH, HINGE[1], z1),
     ]
 
 
