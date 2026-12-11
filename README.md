@@ -30,6 +30,19 @@ sagging like a beam, plugged in at the right and wrong angles) and in
 **Blender**, where an add-on sets the rigid bodies and joints up by itself
 when a file is imported. Every file passes OpenUSD's own validators.
 
+**Connectors that move as the real ones do.** Eight connectors have their
+moving parts as bodies of their own, on `UsdPhysics` joints with springs, in
+the file itself, not in a simulation script: the latches of the RJ45,
+DisplayPort, SATA, LC and SC connectors snap in, hold their rated pull and let
+go when pressed; the nuts of the FC and ST plugs and the sleeve of the BNC
+turn. Each one is checked in MuJoCo, from the files: an RJ45 plug holds the
+89 N its latch is rated for, a DisplayPort plug the 49 N of its datasheet,
+and both come out once their latch or button is pressed. And no two are the
+same: each plug's spring force and thread fit are drawn within the standard's
+range, each receptacle's opening and extraction force within its datasheet's,
+each cable's length, layout and stiffness within its preset's, and what was
+drawn is written into the file as ground truth.
+
 It is built for **Physical AI**: robots that route, plug and unplug cables
 are trained and tested in simulation, and they need many different cables
 with exact ground truth, not one capsule chain. Everything can run on CPU.
@@ -62,8 +75,8 @@ cord, FC, LC, SC and ST fibre patch cords; imported from the OpenUSD files into 
   slack random curve or coiled on the floor.
 - Puts on **each end, independently**, a connector plug, a receptacle on a
   cable (the female end of an extension or a coupler), a clean cut or a
-  stripped end with the cores out: 35 connector families, 54 end variants,
-  any of them on any cable.
+  stripped end with the cores out: 35 connector families and 54 end
+  variants so far, and growing, any of them on any cable.
 - Models the cable as a **Kirchhoff rod**: rigid segments of 1.5 cable
   widths, joints with twist and bending springs `G·J / L` and `E·I / L`
   computed from the cross-section (round, figure-8 zip cord, flat ribbon;
