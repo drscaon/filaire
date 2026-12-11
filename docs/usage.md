@@ -37,7 +37,7 @@ other ends…).
 | Data | `usb_c` | round Ø4.0 mm | USB-C plug | USB-C plug, USB-C receptacle (extension) |
 | | `usb_a_to_c` | round Ø3.8 mm | USB-A plug | USB-C plug |
 | | `usb_micro` | round Ø3.5 mm | USB-A plug | Micro-B plug |
-| | `ethernet` | round Ø5.4 mm, 4 pairs | RJ45 plug | RJ45 plug, RJ45 coupler |
+| | `ethernet` | round Ø5.4 mm, 4 pairs | RJ45 plug (articulated: sprung latch) | RJ45 plug, RJ45 coupler |
 | | `hdmi` | round Ø7.3 mm | HDMI plug | HDMI plug, HDMI receptacle (extension) |
 | | `vga` | round Ø9.0 mm, three coax lines | DE-15 male | DE-15 male, DE-15 female (extension) |
 | | `db25` | round Ø8.4 mm, shielded, 25 cores | DB-25 female | DB-25 female, DB-25 male (extension) |

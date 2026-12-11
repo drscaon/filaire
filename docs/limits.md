@@ -29,9 +29,10 @@ Part of the [Filaire](../README.md) documentation.
   undercut catches). The ST plug's nut, body and adapter and its ferrule's
   force are estimates (the standard's public preview gives only the ferrule's
   diameter). The BNC's sleeve turns but does not slide: its wave spring and
-  the detents at the end of its slots are not modelled. The RJ45 latch still
-  moves with its plug; articulating it, and the DisplayPort and SATA plugs,
-  comes next.
+  the detents at the end of its slots are not modelled. The RJ45 latch's
+  geometry and spring are estimates; the coupler on a cable has no recess, so
+  a plug in it is not latched. The DisplayPort and SATA plugs are not in the
+  catalogue yet.
   In Blender, a fixed receptacle's latch arm is anchored to one of the
   receptacle's passive colliders.
 - **Elastic, straight rest shape.** No plastic set (a real cable keeps its

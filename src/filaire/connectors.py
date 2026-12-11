@@ -221,7 +221,8 @@ METALS = {_METAL, _GOLD}
 _USB_C_PLUG = g2.stadium(8.25, 2.40).difference(g2.stadium(6.95, 1.00))
 _USB_A_PLUG = g2.rect(12.0, 4.5).difference(g2.rect(11.2, 1.85, 0.0, 0.975))
 _HDMI_PLUG = g2.chamfered_rect(13.9, 4.45, bottom=1.3).difference(g2.rect(10.9, 1.5, 0.0, 0.25))
-_RJ45_PLUG = g2.union(g2.rect(11.68, 6.60), g2.rect(4.2, 1.40 + 0.2, 0.0, 3.30 + 0.6))
+# the housing and the envelope of its latch at rest (rj45.py), what an inline coupler keeps clear of
+_RJ45_PLUG = g2.union(g2.rect(11.68, 6.60), g2.rect(4.2, 2.3, 0.0, 3.30 + 1.15))
 _RJ9_PLUG = g2.union(g2.rect(7.70, 6.60), g2.rect(3.2, 1.6, 0.0, 3.9))
 _C13_FACE = g2.chamfered_rect(24.0, 15.5, top=4.5)
 _C13_HOLES = [g2.rect(2.4, 4.6, x, y) for x, y in ((-7.0, -2.0), (7.0, -2.0), (0.0, 2.0))]
@@ -513,6 +514,7 @@ CONNECTORS: dict[str, ConnectorSpec] = {
         standard="IEC 60603-7 (8-way modular)",
         gender="male",
         keying="keyed",
+        articulated="rj45",  # the latch on its own joint (rj45.py)
         layers=[Layer(0.0, 14.0, _RJ45_PLUG)],
         body=[(16.0, g2.rrect(13.0, 10.0, 2.0))],
         inline=(34.0, g2.rrect(17.0, 15.0, 1.5)),
@@ -524,7 +526,12 @@ CONNECTORS: dict[str, ConnectorSpec] = {
         color="#d8dde3",
         socket_shell=_METAL,
         clear=True,
-        approximate=["latch 4.2 wide", "insertion depth 14", "boot 13 × 10 × 16"],
+        approximate=[
+            "latch 4.2 wide, 15 long, its spring and shoulder (rj45.py)",
+            "insertion depth 14",
+            "boot 13 × 10 × 16",
+            "jack: bore, latch recess, back wall (rj45.py)",
+        ],
         sources=[
             "plug 11.68 wide, 8.00 high with latch, 22.48 long; insertion height 6.60: "
             "https://en.wikipedia.org/wiki/Modular_connector",

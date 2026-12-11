@@ -33,6 +33,7 @@ import mujoco
 import numpy as np
 from pxr import Usd
 
+from .. import rj45
 from .mujoco_model import add_hulls, cable_model, chain_model, coarsen
 from .usd_reader import cable_paths, end_options, read_cable, read_sockets
 
@@ -450,8 +451,11 @@ def push_pull_check(plug, receptacle) -> dict:
     }
 
 
-def latch_check(plug, receptacle_hulls, press: float = 0.03) -> dict:
-    """Latch an articulated plug (LC) into its receptacle, pull it, then press its latch and pull.
+def latch_check(plug, receptacle_hulls, press: float = 0.03, pull: float = 20.0) -> dict:
+    """Latch an articulated plug (LC, RJ45) into its receptacle, pull it, then press its latch and pull.
+
+    A plug with no sprung ferrule (RJ45) has nothing pushing it back: it is latched where a pull of
+    2 N draws it back to, the latch's shoulder against the recess's edge; it must then hold `pull` N.
 
     The plug's body sits on a free slide along the mate frame's axis; its latch and ferrule are read
     from the file. Pushed in (a force rising to 15 N), it is let go: the ferrule's spring pushes it
@@ -482,13 +486,15 @@ def latch_check(plug, receptacle_hulls, press: float = 0.03) -> dict:
     model = spec.compile()
     data = mujoco.MjData(model)
     q = model.joint("slide").qposadr[0]
-    fq = model.joint(names["prismatic"][0]).qposadr[0]
+    fer = names["prismatic"][1] if "prismatic" in names else None
+    fq = model.joint(names["prismatic"][0]).qposadr[0] if fer is not None else None
     body = model.body("plug").id
     data.qpos[q] = start
     phases = (
         ("in", 1.2, lambda t: min(15.0, 30.0 * t), 0.0),
         ("let go", 0.6, lambda t: max(0.0, 15.0 - 50.0 * t), 0.0),  # a hand lets go in 0.3 s
-        ("pulled", 1.0, lambda t: -min(20.0, 40.0 * t), 0.0),
+        ("seated", 0.5, lambda t: -min(2.0, 20.0 * t), 0.0),  # no spring: drawn back to its shoulder
+        ("pulled", 1.0 + pull / 40.0, lambda t: -min(pull, 40.0 * t), 0.0),
         ("pressed", 1.0, lambda t: -3.0, -press),
     )
     out = {}
@@ -500,22 +506,31 @@ def latch_check(plug, receptacle_hulls, press: float = 0.03) -> dict:
             mujoco.mj_step(model, data)
             if not np.isfinite(data.qpos).all():
                 break
-        out[name] = (float(data.qpos[q]), float(-names["prismatic"][1].stiffness * data.qpos[fq]))
-    drawn = float(names["prismatic"][1].attrs.get("filaire:springForceMated", 0.0))
-    latched = abs(out["let go"][0]) < 2e-4
+        spring = float(-fer.stiffness * data.qpos[fq]) if fer is not None else None
+        out[name] = (float(data.qpos[q]), spring)
+    drawn = float(fer.attrs.get("filaire:springForceMated", 0.0)) if fer is not None else None
+    at = out["let go"][0] if fer is not None else out["seated"][0]  # no spring: where 2 N draws it
+    latched = abs(at) < 2e-4
     error = out["let go"][1] / drawn - 1 if drawn else None
     held = out["pulled"][0] > -5e-4
     released = out["pressed"][0] < start / 2
     finite = bool(np.isfinite(data.qpos).all())
     return {
-        "latched_at_mm": round(out["let go"][0] * 1e3, 3),
-        "spring_force_n": round(out["let go"][1], 3),
-        "drawn_force_n": round(drawn, 3),
+        "latched_at_mm": round(at * 1e3, 3),
+        "spring_force_n": None if out["let go"][1] is None else round(out["let go"][1], 3),
+        "drawn_force_n": None if drawn is None else round(drawn, 3),
         "error": None if error is None else round(error, 4),
+        "pull_n": pull,
         "pulled_20n_at_mm": round(out["pulled"][0] * 1e3, 3),
         "released": bool(released),
         "finite": finite,
-        "passed": bool(latched and held and released and finite and error is not None and abs(error) <= 0.05),
+        "passed": bool(
+            latched
+            and held
+            and released
+            and finite
+            and (fer is None or (error is not None and abs(error) <= 0.05))
+        ),
     }
 
 
@@ -764,6 +779,29 @@ def run_folder(
                 f"spring {s['spring_force_n']} N (drawn {s['drawn_force_n']} N, {s['error']:+.1%}), "
                 f"held at 20 N ({s['pulled_20n_at_mm']} mm), out by the grip: {s['released']}"
             )
+            continue
+        if sock["attrs"].get("filaire:articulated") == "rj45":  # latched (rj45.py), at its strength
+            plug.moving = cab.ends[side][0].moving
+            s = latch_check(plug, sock["hulls"], pull=rj45.LATCHED_MIN)
+            res = {"latch": s}
+            log(
+                f"latch     {key:<20} {_word(s)}  latched at {s['latched_at_mm']} mm, "
+                f"held at {s['pull_n']:g} N ({s['pulled_20n_at_mm']} mm), "
+                f"released when pressed: {s['released']}"
+            )
+            inline = f"{key}_inline"
+            if inline in variants:  # the coupler, derived: the plug with its latch held, keyed
+                s2 = "a" if inline in end_options(stage, paths[0], "a") else "b"
+                rec = read_cable(stage, paths[0], {s2: inline}).ends[s2][0]
+                rigid = replace(
+                    plug, hulls=list(plug.hulls) + [h for m in plug.moving for h in m.body.mate_hulls]
+                )
+                depth = float(sock["attrs"]["filaire:insertionDepth"])
+                keying = str(sock["attrs"]["filaire:keying"])
+                res["inline"] = insertion_suite(rigid, rec.mate_hulls, depth, keying)
+                fr = ", ".join(f"{t['angle']}°: {t['fraction']:.2f}" for t in res["inline"]["trials"])
+                log(f"insertion {key + ' (inline)':<20} {_word(res['inline'])}  {keying}, depth reached {fr}")
+            report["insertion"][key] = res
             continue
         if sock["attrs"].get("filaire:articulated") == "lc":  # latched (lc.py): no push-in test
             plug.moving = cab.ends[side][0].moving

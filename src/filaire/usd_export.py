@@ -729,6 +729,7 @@ def _articulated_socket(
     _attr(x.GetPrim(), "filaire:mass", _F.Float, float(a["mass"]))
     _attr(x.GetPrim(), "filaire:geometricKeying", _F.Token, keying_of(spec))
     _attr(x.GetPrim(), "filaire:articulated", _F.Token, spec.articulated)
+    _mating_attrs(x.GetPrim(), spec, None)  # the published mating forces, as for any receptacle (RJ45)
     for name, value in a["attrs"].items():
         _attr(x.GetPrim(), name, _F.Float, value)
     _mate_frame(stage, f"{sp}/MateFrame", spec, "receptacle", "panel")
