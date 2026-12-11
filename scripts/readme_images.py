@@ -258,8 +258,11 @@ def sheet(tiles: list[tuple[Path, str]], out: Path, columns: int = 4, font_size:
         r, c = divmod(i, columns)
         x, y = c * w, r * (h + band)
         img.paste(Image.open(path).convert("RGB"), (x, y))
-        tw = d.textlength(label, font=font)
-        d.text((x + (w - tw) / 2, y + h + band / 2 - font_size / 2 - 2), label, fill=(22, 25, 29), font=font)
+        f = font
+        while d.textlength(label, font=f) > w - 16 and f.size > 12:  # a long label: smaller, within its tile
+            f = ImageFont.truetype(f.path, f.size - 1)
+        tw = d.textlength(label, font=f)
+        d.text((x + (w - tw) / 2, y + h + band / 2 - f.size / 2 - 2), label, fill=(22, 25, 29), font=f)
     img.save(out, quality=88)
 
 
