@@ -109,7 +109,9 @@ set: a USB-C sample held flat at one end drops 13.4 mm with 5 iterations,
 5.1 mm with 20 and 3.4 mm with 50, where beam theory gives 13.8 mm. `python -m
 filaire.newton <folder>` checks the layers of a pack. Primvaria's CI opens
 them in Newton 1.8 on CPU, with its XPBD solver: a cable hung from one end
-bends under its weight; it is not yet compared with MuJoCo.
+bends under its weight; it is not yet compared with MuJoCo. The latches, nuts
+and sleeves of the articulated connectors are read there but not run yet
+(see [Limits](limits.md#limits)).
 
 `generate --engines` chooses the layers: `physx,newton` (or the default,
 which also names `omniphysics`, a layer Filaire has nothing for), `physx`,
