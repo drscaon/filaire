@@ -19,9 +19,14 @@ def table(tmp_path, *extra):
         return list(csv.DictReader(f))
 
 
-@pytest.mark.slow
-def test_no_vary_is_the_old_option(tmp_path):
-    assert table(tmp_path, "--no-vary", "layout") == table(tmp_path, "--no-vary-layout")
+@pytest.mark.parametrize("old", ["--no-vary-layout", "--vary-color"])
+def test_the_options_removed_before_1_0_are_refused(tmp_path, old):
+    run = subprocess.run(
+        [sys.executable, "-m", "filaire", "generate", old, "--out", str(tmp_path)],
+        capture_output=True,
+        text=True,
+    )
+    assert run.returncode == 2 and "unrecognized arguments" in run.stderr
 
 
 def test_nominal_turns_every_aspect_off(tmp_path):
