@@ -13,8 +13,8 @@ Part of the [Filaire](../README.md) documentation.
   with the model, not that the model matches a real cable. See
   [Checking a preset against a real cable](physics.md#checking-a-preset-against-a-real-cable).
 - **Approximate connectors.** See [Connectors](connectors.md#connectors): simplified
-  outlines, no moving latches or contacts, threads and moving parts on the FC
-  plug only; several dimensions not from a source. The clearance around the plug is published for four
+  outlines, no contacts; threads, latches and moving parts on eight families
+  only (FC, LC, SC, ST, BNC, RJ45, DisplayPort, SATA); several dimensions not from a source. The clearance around the plug is published for four
   families and drawn within its tolerance for two (USB-C, USB-A, each from
   one manufacturer's drawing, the plug's own tolerance not included);
   elsewhere it is a fixed estimate. A real USB-A port takes up much of its 0.25 to 0.31 mm of
@@ -37,6 +37,11 @@ Part of the [Filaire](../README.md) documentation.
   shell is solid.
   In Blender, a fixed receptacle's latch arm is anchored to one of the
   receptacle's passive colliders.
+- **Moving parts not run in Newton yet.** The eight articulated connectors'
+  latches, nuts, sleeves and springs are checked in MuJoCo only: Newton reads
+  their bodies and joints with the rest of the cable, but no latching,
+  screwing, bayonet or push-pull check runs there yet. This is a gap in the
+  checks, not a known limit of the files or of Newton.
 - **Elastic, straight rest shape.** No plastic set (a real cable keeps its
   coils), no initial tension in coiled cords, no knots.
 - **Isaac Sim not tested here.** The files follow the standard `UsdPhysics`
@@ -62,5 +67,5 @@ Part of the [Filaire](../README.md) documentation.
 2. Plastic set and pre-coiled rest shapes; tied bundles and hanks.
 3. A PhysX test in Isaac Sim, and MJCF export with MuJoCo's cable plugin.
 4. More connectors (Schuko and French sockets with their earth contacts,
-   D-sub with its screws, DisplayPort, M8) and snap-fit latches.
+   D-sub with its screws, M8) and snap-fit latches.
 5. Insertion tasks: forces, misalignment tolerances, success labels.
