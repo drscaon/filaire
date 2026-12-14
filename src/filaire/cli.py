@@ -5,8 +5,8 @@ filaire ends
 filaire generate --preset usb_c [--count 6] [--seed 1] [--length 1 | --length preset]
                  [--end-a usb_c_plug] [--end-b stripped] [--layout straight|slack|coil]
                  [--color "#1c1c1c"] [--modulus 60] [--max-segments 400]
-                 [--no-vary-layout] [--no-vary-ends] [--no-vary-color] [--no-vary-stiffness]
-                 [--no-vary-density] [--no-vary-clearance] [--no-vary-mating] [--out output]
+                 [--no-vary length,layout,ends,color,stiffness,density,clearance,mating | --nominal]
+                 [--out output]
 filaire preview output/usb_c
 filaire connectors [--out connectors.png]
 filaire sim-test output/usb_c [--cables 2] [--seconds 3]
@@ -130,7 +130,7 @@ def _cmd_ends(_args) -> int:
 def _cmd_generate(args) -> int:
     simready.check_arguments(args)
     off = set(VARIATION_HELP) if args.nominal else set(args.no_vary)
-    var = Variations(**{k: getattr(args, f"vary_{k}") and k not in off for k in VARIATION_HELP})
+    var = Variations(**{k: k not in off for k in VARIATION_HELP})
     ends = {k: v for k, v in (("a", args.end_a), ("b", args.end_b)) if v}
     scene = generate_scene(
         args.preset,
@@ -264,14 +264,6 @@ def build_parser() -> argparse.ArgumentParser:
         help="also write the pack's file as one .usdz package, with what it depends on and its engine layers",
     )
     simready.add_arguments(g)
-    for name, text in VARIATION_HELP.items():
-        g.add_argument(
-            f"--vary-{name}",
-            dest=f"vary_{name}",
-            action=argparse.BooleanOptionalAction,
-            default=True,
-            help=f"{text}; deprecated, use --no-vary {name}",
-        )
     g.add_argument(
         "--no-vary",
         metavar="ASPECTS",

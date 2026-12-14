@@ -45,7 +45,8 @@
     "usb_c",
     "--count",
     "3",
-    "--no-vary-layout",
+    "--no-vary",
+    "layout",
     "--seed",
     "7"
    ]

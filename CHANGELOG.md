@@ -6,6 +6,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Removed
+
+- The per-aspect flags deprecated before 1.0: `--no-vary-length`, `--no-vary-layout`, `--no-vary-ends`, `--no-vary-color`, `--no-vary-stiffness`, `--no-vary-density`, `--no-vary-clearance`, `--no-vary-mating` and their `--vary-…` forms (now only `--no-vary ASPECTS` and `--nominal`).
+
 ## [0.10.0b1] - 2026-12-11 (beta)
 
 ### Added
