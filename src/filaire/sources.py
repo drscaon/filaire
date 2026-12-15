@@ -21,7 +21,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from . import cable, dp, fc, lc, sata, sc, st, threads
+from . import bnc, cable, dp, fc, lc, rj45, sata, sc, st, threads
 from .catalog import CONNECTOR_FRICTION, CONNECTOR_RESTITUTION, JACKETS, POISSON, PRESETS
 from .connectors import CONNECTORS
 
@@ -284,6 +284,19 @@ SOURCES = {
         "Molex compact HDMI Type-A receptacle 47659: mating force 44.1 N max; unmating force 9.8 to 38.2 N "
         "initially, 4.9 to 39.2 N after 10,000 cycles",
         ("https://dev3.molex.com/content/dam/molex/molex-dot-com/en_us/pdf/datasheets/987652-1741.pdf",),
+    ),
+    "rj45_latch": Source(
+        "estimate",
+        "the RJ45 plug's latch: its size, rest angle and spring, and the jack's catch",
+        note="no public drawing gives the latch's sizes or spring; the spring is chosen so that the latch "
+        "snaps back into the jack's catch and the latched plug holds the datasheet's 89 N (rj45_mating)",
+    ),
+    "bnc_bayonet": Source(
+        "estimate",
+        "the BNC plug's bayonet sleeve: a quarter turn, and the joint friction that keeps it where it is "
+        "turned",
+        note="BNC connectors couple by a bayonet locked in a quarter turn (the IEC 61169-8 family, not "
+        "consulted here); the friction and damping of the sleeve's joint are chosen, not measured",
     ),
     "rj45_mating": Source(
         "datasheet",
@@ -673,6 +686,11 @@ def _materials() -> list[Value]:
         Value("dp.LATCHED_MIN", dp.LATCHED_MIN, "N", "dp_mating", 49.0, 49.0),
         Value("dp.ARM_RATE", dp.ARM_RATE, "N m/rad", "dp_latch"),
         Value("dp.CHAMFER", dp.CHAMFER, "mm", "dp_latch"),
+        Value("dp.BUTTON_RATE", dp.BUTTON_RATE * 1e-3, "N/mm", "dp_latch"),
+        Value("rj45.LATCH_RATE", rj45.LATCH_RATE, "N m/rad", "rj45_latch"),
+        Value("rj45.LATCHED_MIN", rj45.LATCHED_MIN, "N", "rj45_mating", 89.0, 89.0),
+        Value("bnc.TWIST", CONNECTORS["bnc"].twist, "degrees", "bnc_bayonet"),
+        Value("bnc.SLEEVE_FRICTION", bnc.SLEEVE_FRICTION, "N m", "bnc_bayonet"),
         Value("sata.PITCH", sata.PITCH * 1e3, "mm", "sata_pitch", 1.27, 1.27),
         Value("sata.LATCH_RATE", sata.LATCH_RATE, "N m/rad", "sata_latch"),
         Value("sata.REST", sata.REST, "rad", "sata_latch"),
@@ -710,6 +728,8 @@ NOT_PHYSICAL = {
     "newton.LIMIT": "the rotation limit the Newton layer adds between segments (±170°), wide enough "
     "never to be reached: an engine setting, not a property of the cable",
     "JACKETS.*.roughness, connectors colours, SHELL_WALL": "render appearance, not a physical property",
+    "bnc.SLEEVE_DAMPING, the latches' and buttons' joint damping": "numerical damping that settles a "
+    "moving part, not a property of the connector",
     "connectors.TWIST_STEP": "how finely a bayonet's turn is sampled to cut its receptacle",
     "declared.CLIP": "the length's normal draw is kept within ±2.5 standard deviations: a choice",
 }

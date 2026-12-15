@@ -30,6 +30,8 @@ from . import geometry2d as g2
 from .connectors import CONNECTORS, Layer, part_mesh, plug_looks, plug_parts
 from .moving import MovingPart, props
 
+SLEEVE_FRICTION = 1e-3  # N m, the joint friction that keeps the sleeve where it is turned
+SLEEVE_DAMPING = 1e-5  # N m s/rad, numerical
 CUT = 9.0  # mm: the diameter between the contacts (Ø8) and the sleeve's bore (Ø10.1)
 
 
@@ -70,8 +72,8 @@ def plug(cable_color: str, spring_force: float | None = None) -> dict:
         m,
         c,
         i,
-        damping=1e-5,
-        friction=1e-3,
+        damping=SLEEVE_DAMPING,
+        friction=SLEEVE_FRICTION,
         attrs={"filaire:bayonetTurn": float(spec.twist)},
     )
     return {"frame": frame, "moving": [sleeve]}
