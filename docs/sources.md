@@ -443,6 +443,11 @@ Part of the [Filaire](../README.md) documentation.
 | `dp.LATCHED_MIN` | 49 | N | 49 to 49 | [dp_mating](#dp_mating) |
 | `dp.ARM_RATE` | 0.02 | N m/rad |  | [dp_latch](#dp_latch) |
 | `dp.CHAMFER` | 1.5 | mm |  | [dp_latch](#dp_latch) |
+| `dp.BUTTON_RATE` | 0.3 | N/mm |  | [dp_latch](#dp_latch) |
+| `rj45.LATCH_RATE` | 0.03 | N m/rad |  | [rj45_latch](#rj45_latch) |
+| `rj45.LATCHED_MIN` | 89 | N | 89 to 89 | [rj45_mating](#rj45_mating) |
+| `bnc.TWIST` | 90 | degrees |  | [bnc_bayonet](#bnc_bayonet) |
+| `bnc.SLEEVE_FRICTION` | 0.001 | N m |  | [bnc_bayonet](#bnc_bayonet) |
 | `sata.PITCH` | 1.27 | mm | 1.27 to 1.27 | [sata_pitch](#sata_pitch) |
 | `sata.LATCH_RATE` | 0.01 | N m/rad |  | [sata_latch](#sata_latch) |
 | `sata.REST` | 0.12 | rad |  | [sata_latch](#sata_latch) |
@@ -523,6 +528,8 @@ Part of the [Filaire](../README.md) documentation.
 - <a id="usb_c_mating"></a>**usb_c_mating** (datasheet): USB Type-C receptacle and plug mating forces, per EIA-364-13 at 12.5 mm/min: insertion 5 to 20 N; extraction 8 to 20 N after five cycles, 6 to 20 N after the specified cycles. <https://www.mouser.lt/pdfDocs/susb013.pdf>
 - <a id="usb_a_mating"></a>**usb_a_mating** (datasheet): USB 2.0 Type-A receptacle (Lumberg 2410 05): insertion force ≤ 35 N, withdrawal force 10 to 35 N. <https://lumberg.com/en/products/product/2410+05>
 - <a id="hdmi_mating"></a>**hdmi_mating** (datasheet): Molex compact HDMI Type-A receptacle 47659: mating force 44.1 N max; unmating force 9.8 to 38.2 N initially, 4.9 to 39.2 N after 10,000 cycles. <https://dev3.molex.com/content/dam/molex/molex-dot-com/en_us/pdf/datasheets/987652-1741.pdf>
+- <a id="rj45_latch"></a>**rj45_latch** (estimate): the RJ45 plug's latch: its size, rest angle and spring, and the jack's catch. Estimate: no public drawing gives the latch's sizes or spring; the spring is chosen so that the latch snaps back into the jack's catch and the latched plug holds the datasheet's 89 N (rj45_mating).
+- <a id="bnc_bayonet"></a>**bnc_bayonet** (estimate): the BNC plug's bayonet sleeve: a quarter turn, and the joint friction that keeps it where it is turned. Estimate: BNC connectors couple by a bayonet locked in a quarter turn (the IEC 61169-8 family, not consulted here); the friction and damping of the sleeve's joint are chosen, not measured.
 - <a id="rj45_mating"></a>**rj45_mating** (datasheet): Amphenol FCI modular jacks: insertion force 22 N max, withdrawal 9.8 N max with the latch unlocked, 89 N min with it locked. <https://www.mouser.in/en/new/amphenol/fcimodjack/>
 - <a id="iec60320_withdrawal"></a>**iec60320_withdrawal** (handbook): Interpower on IEC 60320-1: each C13 contact holds a single-pin 1.5 N gauge for 3 s, and the C13 connector releases a three-pin C14 inlet gauge at 50 N. <https://www.interpower.com/ic/designers/QualityTopics/60320-Withdrawal-Force.html>
 - <a id="usb_c_receptacle"></a>**usb_c_receptacle** (datasheet): USB Type-C receptacle opening 8.34 +0.06/−0.02 × 2.56 ± 0.04 mm (GCT USB4900); the plug's shell 8.25 × 2.40 mm. One manufacturer's tolerance: the plug's own is not included. <https://www.mouser.lt/datasheet/3/1507/1/usb4900.pdf>
@@ -560,6 +567,7 @@ Part of the [Filaire](../README.md) documentation.
 - `newton.ARMATURE_DT, ARMATURE_PERIOD`: the armature the Newton layer adds to each segment's inertia, sized as the MuJoCo model's (sim/mujoco_model.py): an engine setting.
 - `newton.LIMIT`: the rotation limit the Newton layer adds between segments (±170°), wide enough never to be reached: an engine setting, not a property of the cable.
 - `JACKETS.*.roughness, connectors colours, SHELL_WALL`: render appearance, not a physical property.
+- `bnc.SLEEVE_DAMPING, the latches' and buttons' joint damping`: numerical damping that settles a moving part, not a property of the connector.
 - `connectors.TWIST_STEP`: how finely a bayonet's turn is sampled to cut its receptacle.
 - `declared.CLIP`: the length's normal draw is kept within ±2.5 standard deviations: a choice.
 <!-- sources: end -->

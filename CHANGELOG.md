@@ -6,6 +6,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Documentation
+
+- Sources: the RJ45 latch's spring and strength, the DisplayPort button's spring and the BNC sleeve's quarter turn and friction now name their source (estimates, with what they rest on), and the source test requires every spring, strength and turn of the articulated connectors.
+
 ### Changed
 
 - Supported Pythons are the tested ones, 3.11 to 3.14: the release checks run on 3.14 on Linux, Windows and macOS, and the classifiers list 3.11 to 3.14. Python 3.15 waits for `usd-core` wheels.

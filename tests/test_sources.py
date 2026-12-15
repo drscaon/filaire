@@ -35,6 +35,13 @@ def test_every_number_of_the_catalogue_names_its_source():
         expected += [f"JACKETS.{key}.friction", f"JACKETS.{key}.restitution"]
     for key in CONNECTORS:
         expected += [f"CONNECTORS.{key}.density", f"CONNECTORS.{key}.clearance"]
+    # the springs, strengths and turns of the articulated connectors' moving parts
+    expected += ["fc.SPRING_FORCE.min", "fc.SPRING_FORCE.max", "fc.SPRING_RATE", "fc.PITCH"]
+    expected += ["lc.SPRING_FORCE.min", "lc.SPRING_FORCE.max", "lc.SPRING_RATE", "lc.LATCH_RATE"]
+    expected += ["sc.SPRING_FORCE.min", "sc.SPRING_FORCE.max", "sc.SPRING_RATE", "sc.ARM_RATE"]
+    expected += ["st.SPRING_FORCE.min", "st.SPRING_FORCE.max", "st.SPRING_RATE", "st.TURN"]
+    expected += ["rj45.LATCH_RATE", "rj45.LATCHED_MIN", "dp.ARM_RATE", "dp.BUTTON_RATE", "dp.LATCHED_MIN"]
+    expected += ["sata.LATCH_RATE", "sata.LATCH_STRENGTH", "bnc.TWIST", "bnc.SLEEVE_FRICTION"]
     missing = [path for path in expected if path not in BY_PATH]
     assert not missing, f"no source for {missing}"
 
