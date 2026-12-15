@@ -42,6 +42,12 @@ Part of the [Filaire](../README.md) documentation.
   their bodies and joints with the rest of the cable, but no latching,
   screwing, bayonet or push-pull check runs there yet. This is a gap in the
   checks, not a known limit of the files or of Newton.
+- **Bending stiffness in Newton depends on its iterations.** Newton reads
+  every preset (mass as the pack), but under XPBD a cable's sag depends on the
+  solver's iteration count: a USB-C sample held flat at one end drops 13.4,
+  5.1 and 3.4 mm at 5, 20 and 50 iterations, against 13.8 mm by beam theory,
+  because XPBD does not carry its constraint multipliers across iterations. A
+  limit of the solver, not of the file.
 - **Elastic, straight rest shape.** No plastic set (a real cable keeps its
   coils), no initial tension in coiled cords, no knots.
 - **Isaac Sim not tested here.** The files follow the standard `UsdPhysics`
