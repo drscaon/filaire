@@ -6,6 +6,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.11.0b1] - 2026-12-18 (beta)
+
 ### Documentation
 
 - Sources: the RJ45 latch's spring and strength, the DisplayPort button's spring and the BNC sleeve's quarter turn and friction now name their source (estimates, with what they rest on), and the source test requires every spring, strength and turn of the articulated connectors.
