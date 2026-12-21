@@ -78,7 +78,7 @@ generator's objects) and runs, on CPU:
 
 | Check | What | Pass when |
 |---|---|---|
-| drop | the first cables, with their selected ends, lifted 1 cm and dropped for 3 s in their authored layout | finite, ground penetration below half the cable radius after the impact, all bodies slower than 5 cm/s at the end |
+| drop | the first cables, with their selected ends, lifted 1 cm and dropped for 3 s in their authored layout (a starting pose, not a resting one: [Limits](limits.md)) | finite, ground penetration below half the cable radius after the impact, all bodies slower than 5 cm/s at the end |
 | sag | a sample of the cable clamped at one end, sagging ≈ 10 % of its length under its own weight; `E·I` read back from the joint drives | tip deflection within 5 % of `w L⁴ / (8 E I)` |
 | coil | coiled cords: the coil hanging from its top | extension within 5 % of `W / (2 k)` |
 | insertion | each plug pushed along its axis (5 N max) into the fixed receptacle and the receptacle on a cable, at 0°, 90° and 180° | goes fully in at the angles its keying allows, stopped before 60 % of the depth at the others |

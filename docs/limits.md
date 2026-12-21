@@ -10,7 +10,16 @@ Part of the [Filaire](../README.md) documentation.
   plane, edgewise, about its stiff axis. A wide one (SATA, ribbon, balance
   lead: more than 10 times stiffer edgewise) is therefore never coiled, and
   its slack curves start with that edgewise bend in their springs.
-
+- **A layout is a starting pose, not a resting one.** Every joint's spring
+  is at rest with the cable straight: a cable has no memory of how it was
+  stored. A slack or coiled cable therefore starts with its curve held in its
+  springs and moves when simulated. Dropped for 3 s in MuJoCo (seed 3), a
+  coiled USB-C cable unwinds by up to 34 cm, a coiled servo lead by 42 cm, a
+  slack SATA cable moves by up to 9.5 cm and a slack ribbon by 4.7 cm (the
+  largest movement of a segment, the cable's own travel removed). The drop
+  check passes them (finite, at rest, not through the ground); it does not
+  check that the layout is kept. Use `--layout straight` for a cable at rest
+  from the first step.
 - **Not calibrated.** The moduli are estimates; no cable's `E·I` was
   measured. Diameters and weights come from the datasheet of a common cable
   of each kind where one was found, and are estimates for the rest

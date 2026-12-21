@@ -21,6 +21,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Documentation
 
+- Limits: a layout is a starting pose, not a resting one. The joints' springs are at rest straight, so slack and coiled cables move when simulated (a coiled USB-C cable unwinds by up to 34 cm in a 3 s drop); the drop check does not check that the layout is kept.
 - `filaire generate --help` explains every option (units, defaults, accepted values and the command that lists them), each `--no-vary` aspect, and ends with examples and the link to the documentation. docs/usage.md gains `--out`, which it lacked; a test keeps the page and the command line in step and checks that the examples parse.
 
 ## [0.11.0b1] - 2026-12-18 (beta)
