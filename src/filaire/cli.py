@@ -20,6 +20,7 @@ import argparse
 import json
 import re
 import sys
+import textwrap
 from pathlib import Path
 
 from primvaria_contract import simready, usdz
@@ -208,6 +209,34 @@ def _cmd_blender_addon(args) -> int:
     return 0
 
 
+GENERATE_EXAMPLES = (
+    ("filaire generate", "6 USB-C cables, 1 m, the preset's ends, layouts and colours"),
+    ("filaire generate --preset ethernet --count 10 --seed 3", "10 Ethernet cords, another draw"),
+    ("filaire generate --preset hdmi --length preset --layout coil", "retail lengths, coiled on the floor"),
+    ("filaire generate --preset usb_c --end-b usb_c_inline", "USB-C extension cords (filaire ends)"),
+    (
+        "filaire generate --preset power_c13 --no-vary color,ends",
+        "first colour and ends; the rest still drawn",
+    ),
+)
+
+
+def _generate_epilog() -> str:
+    width = max(len(a) for a in VARIATION_HELP)
+    aspects = "\n".join(
+        textwrap.fill(h, 96, initial_indent=f"  {a:<{width}}  ", subsequent_indent=" " * (width + 4))
+        for a, h in VARIATION_HELP.items()
+    )
+    examples = "\n".join(f"  {c}\n      {h}" for c, h in GENERATE_EXAMPLES)
+    return (
+        "aspects (--no-vary; each has its own random stream, so turning one off leaves the others):\n"
+        f"{aspects}\n\n"
+        "lists: 'filaire list' (presets), 'filaire ends' (end variants)\n\n"
+        f"examples:\n{examples}\n\n"
+        "documentation: https://github.com/drscaon/filaire/blob/main/docs/usage.md"
+    )
+
+
 def build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser(
         prog="filaire",
@@ -221,30 +250,89 @@ def build_parser() -> argparse.ArgumentParser:
         func=_cmd_ends
     )
 
-    g = sub.add_parser("generate", help="generate cables and an OpenUSD scene")
-    g.add_argument("--preset", default="usb_c", choices=sorted(PRESETS))
-    g.add_argument("--count", type=_positive_int, default=6, help="number of cables (default: 6)")
-    g.add_argument("--seed", type=int, default=1, help="random seed (default: 1)")
+    g = sub.add_parser(
+        "generate",
+        help="generate cables and an OpenUSD scene",
+        description="Generate cables of one preset, their pack tables and an OpenUSD scene, in "
+        "<out>/<preset>.",
+        epilog=_generate_epilog(),
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+    )
+    g.add_argument(
+        "--preset",
+        default="usb_c",
+        choices=sorted(PRESETS),
+        metavar="PRESET",
+        help="cable type (default: usb_c); 'filaire list' shows each preset",
+    )
+    g.add_argument(
+        "--count", type=_positive_int, default=6, metavar="N", help="number of cables (default: 6)"
+    )
+    g.add_argument(
+        "--seed",
+        type=int,
+        default=1,
+        metavar="S",
+        help="random seed: the same options and seed give the same cables (default: 1)",
+    )
     g.add_argument(
         "--length",
         type=_length,
         default=DEFAULT_LENGTH,
-        help="cable length in m (default: 1); 'preset' draws the preset's retail lengths",
+        metavar="M",
+        help="length of every cable in m, or 'preset' for the preset's retail lengths, ± their tolerance "
+        "(default: 1)",
     )
-    g.add_argument("--end-a", type=_end, default=None, help="end A of every cable (default: preset's draw)")
-    g.add_argument("--end-b", type=_end, default=None, help="end B of every cable, independent of end A")
     g.add_argument(
-        "--layout", choices=LAYOUTS, default=None, help="how the cables lie (default: preset's draw)"
+        "--end-a",
+        type=_end,
+        default=None,
+        metavar="END",
+        help="end variant of end A for every cable, any name 'filaire ends' lists, on any preset "
+        "(default: the preset's draw)",
     )
-    g.add_argument("--color", type=_color, default=None, help="jacket colour for every cable, e.g. #1c1c1c")
-    g.add_argument("--modulus", type=_positive_float, default=None, help="effective Young's modulus in MPa")
+    g.add_argument(
+        "--end-b",
+        type=_end,
+        default=None,
+        metavar="END",
+        help="end variant of end B, independent of end A (default: the preset's draw)",
+    )
+    g.add_argument(
+        "--layout",
+        choices=LAYOUTS,
+        default=None,
+        help="how the cables lie: straight, slack (a random smooth curve) or coil (a flat spiral on the "
+        "floor) (default: the preset's draw)",
+    )
+    g.add_argument(
+        "--color",
+        type=_color,
+        default=None,
+        metavar="#RRGGBB",
+        help="jacket colour of every cable, #rrggbb, e.g. #1c1c1c (default: the preset's draw)",
+    )
+    g.add_argument(
+        "--modulus",
+        type=_positive_float,
+        default=None,
+        metavar="MPA",
+        help="effective Young's modulus of every cable in MPa, which sets its bending stiffness "
+        "(default: drawn per cable in the preset's range; 10 to 300 MPa over the presets)",
+    )
     g.add_argument(
         "--max-segments",
         type=_positive_int,
         default=400,
-        help="maximum rigid segments per cable (default: 400)",
+        metavar="N",
+        help="upper bound on the rigid segments of a cable; beyond it the segments get longer (default: 400)",
     )
-    g.add_argument("--out", default="output", help="output root folder (default: output)")
+    g.add_argument(
+        "--out",
+        default="output",
+        metavar="DIR",
+        help="output root folder; the pack goes in DIR/<preset> (default: output)",
+    )
     g.add_argument(
         "--no-physics",
         dest="physics",
@@ -269,7 +357,7 @@ def build_parser() -> argparse.ArgumentParser:
         metavar="ASPECTS",
         type=_aspects(tuple(VARIATION_HELP)),
         default=(),
-        help="aspects that stay nominal, comma-separated: " + ",".join(VARIATION_HELP),
+        help="aspects that stay nominal, comma-separated, the others unchanged (list below)",
     )
     g.add_argument("--nominal", action="store_true", help="no aspect varies: the nominal cable")
     g.set_defaults(func=_cmd_generate)
