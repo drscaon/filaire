@@ -6,6 +6,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Documentation
+
+- `filaire generate --help` explains every option (units, defaults, accepted values and the command that lists them), each `--no-vary` aspect, and ends with examples and the link to the documentation. docs/usage.md gains `--out`, which it lacked; a test keeps the page and the command line in step and checks that the examples parse.
+
 ## [0.11.0b1] - 2026-12-18 (beta)
 
 ### Documentation
