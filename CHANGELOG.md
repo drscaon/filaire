@@ -9,10 +9,15 @@ and the project uses [Semantic Versioning](https://semver.org/).
 ### Changed
 
 - The fixed RJ45 jack, LC adapter and SATA device connector are as tall as the plug's housing, 0.06 mm (LC: 0.05 mm) above it, with a channel over the latch only. Their ceiling was the latch's height over the whole width (RJ45 1.6 mm, LC 1.05 mm, SATA 1.1 mm above the housing), so a latched plug left free tilted in it: 4.4° for the RJ45 and 7.0° for the LC with 15 cm of cable hanging, now 0.5° and 0.7°. Latching, holding and release are unchanged (`filaire sim-test`).
+- `sata_data` no longer draws the coil layout (now slack 70 %, straight 30 %), and `--layout coil` is refused for flat cables more than 10 times stiffer edgewise than flatwise (SATA, ribbon, balance lead). Coiled flat on the ground, such a cable is bent about its stiff axis: a SATA cable held about 0.2 N·m there, sprang straight at over 30 m/s when dropped and failed the drop check. Servo leads (9 times) still coil.
 
 ### Added
 
 - `filaire sim-test` checks the play of each latched plug (LC, RJ45, DisplayPort, SATA): seated on a free joint in a horizontal receptacle, with the weight of the plug and of 15 cm of its cable at its back, it must tilt no more than 1.5 × 2 c / L, c the cavity's clearance and L the housing's length in it (docs/physics.md).
+
+### Fixed
+
+- The simulation checks fail when MuJoCo resets an unstable simulation (its bad-acceleration warning). The state it resets to is finite, so a cable that had blown up could pass the drop check.
 
 ### Documentation
 

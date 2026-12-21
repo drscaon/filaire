@@ -45,6 +45,12 @@ G = 9.81
 EXPECTED = {"none": {0, 90, 180}, "square": {0, 90, 180}, "reversible": {0, 180}, "keyed": {0}}
 
 
+def _finite(data) -> bool:
+    """The simulation stayed finite. MuJoCo resets the state when its accelerations blow up and
+    carries on, so a finite end state alone can hide an instability: its warning counter is read too."""
+    return bool(np.isfinite(data.qpos).all()) and data.warning[mujoco.mjtWarning.mjWARN_BADQACC].number == 0
+
+
 # ------------------------------------------------------------------ drop
 
 
@@ -65,7 +71,7 @@ def drop_check(cable, seconds: float = 3.0, max_links: int | None = 60) -> dict:
             for c in data.contact[: data.ncon]:
                 if c.geom1 == 0 or c.geom2 == 0:  # the ground plane
                     min_dist = min(min_dist, c.dist)
-    finite = bool(np.isfinite(data.qpos).all())
+    finite = _finite(data)
     speed = float(np.abs(data.cvel[1:, 3:]).max()) if finite else math.inf
     heights = data.xpos[1 : 1 + len(cable.segments), 2] if finite else np.array([math.nan])
     radius = cable.segments[0].capsule[0] if cable.segments[0].capsule else cable.segments[0].box[2] / 2
@@ -357,7 +363,7 @@ def bayonet_check(plug, receptacle_hulls, torque: float = 0.05) -> dict:
     phase(0.8, lambda t: 20.0, 0.0)  # turned back
     phase(0.8, lambda t: -5.0, 0.0)  # pulled off
     off = float(data.qpos[q])
-    finite = bool(np.isfinite(data.qpos).all())
+    finite = _finite(data)
     drawn = float(fer.attrs.get("filaire:springForceMated", 0.0)) if fer is not None else None
     error = coupled[2] / drawn - 1 if drawn else None
     ok = (
@@ -440,7 +446,7 @@ def push_pull_check(plug, receptacle) -> dict:
     error = out["let go"][1] / drawn - 1 if drawn else None
     held = out["pulled"][0] > -5e-4
     released = out["grip pulled"][0] < start / 2
-    finite = bool(np.isfinite(data.qpos).all())
+    finite = _finite(data)
     ok = latched and held and released and finite and error is not None and abs(error) <= 0.10
     return {
         "arms": len(receptacle["moving"]),
@@ -524,7 +530,7 @@ def latch_check(
     error = out["let go"][1] / drawn - 1 if drawn else None
     held = out["pulled"][0] > -5e-4
     released = out["pressed"][0] < start / 2
-    finite = bool(np.isfinite(data.qpos).all())
+    finite = _finite(data)
     return {
         "latched_at_mm": round(at * 1e3, 3),
         "spring_force_n": None if out["let go"][1] is None else round(out["let go"][1], 3),
@@ -586,7 +592,7 @@ def play_check(plug, receptacle_hulls, clearance: float, load: float, seconds: f
         mujoco.mj_step(model, data)
         if not np.isfinite(data.qpos).all():
             break
-    finite = bool(np.isfinite(data.qpos).all())
+    finite = _finite(data)
     R = data.xmat[body].reshape(3, 3)
     tilt = math.degrees(math.acos(max(-1.0, min(1.0, float(R[2, 2]))))) if finite else float("nan")
     drop = float(-(data.xpos[body] + R @ rear)[1]) if finite else float("nan")
@@ -701,10 +707,8 @@ def screw_check(plug, receptacle_hulls, torque: float = 0.05, seconds: float = 6
         "drawn_force_n": round(drawn, 3),
         "error": None if error is None else round(error, 4),
         "came_off": came_off,
-        "finite": bool(np.isfinite(data.qpos).all()),
-        "passed": bool(
-            seated and came_off and error is not None and abs(error) <= 0.05 and np.isfinite(data.qpos).all()
-        ),
+        "finite": _finite(data),
+        "passed": bool(seated and came_off and error is not None and abs(error) <= 0.05 and _finite(data)),
     }
 
 

@@ -337,7 +337,8 @@ PRESETS = {
         "tolerance": 0.01,
         "youngs_modulus": (100.0, 250.0),
         "linear_density": (15.0, 22.0),
-        "layouts": {"slack": 0.6, "straight": 0.25, "coil": 0.15},
+        # no coil: a flat cable coiled flat on the ground is bent edgewise (generator.py, coils)
+        "layouts": {"slack": 0.7, "straight": 0.3},
         "ends": {"a": {"sata_plug": 1.0}, "b": {"sata_plug": 1.0}},
     },
     "m8_sensor": {
