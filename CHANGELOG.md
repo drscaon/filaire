@@ -6,6 +6,14 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- The fixed RJ45 jack, LC adapter and SATA device connector are as tall as the plug's housing, 0.06 mm (LC: 0.05 mm) above it, with a channel over the latch only. Their ceiling was the latch's height over the whole width (RJ45 1.6 mm, LC 1.05 mm, SATA 1.1 mm above the housing), so a latched plug left free tilted in it: 4.4° for the RJ45 and 7.0° for the LC with 15 cm of cable hanging, now 0.5° and 0.7°. Latching, holding and release are unchanged (`filaire sim-test`).
+
+### Added
+
+- `filaire sim-test` checks the play of each latched plug (LC, RJ45, DisplayPort, SATA): seated on a free joint in a horizontal receptacle, with the weight of the plug and of 15 cm of its cable at its back, it must tilt no more than 1.5 × 2 c / L, c the cavity's clearance and L the housing's length in it (docs/physics.md).
+
 ### Documentation
 
 - `filaire generate --help` explains every option (units, defaults, accepted values and the command that lists them), each `--no-vary` aspect, and ends with examples and the link to the documentation. docs/usage.md gains `--out`, which it lacked; a test keeps the page and the command line in step and checks that the examples parse.

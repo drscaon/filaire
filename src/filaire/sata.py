@@ -199,6 +199,10 @@ def adapter(device_color: str = DEVICE_COLOR) -> dict:
         box(xs[0][1], xs[1][0], c, c + pocket, w0, w1),
         box(xs[1][1], b, c, c + pocket, w0, w1),
         box(-b, b, -f, c, STOP, DEPTH),  # the back wall
+        # beside the latch channel the cover comes down to the housing's top: only the channel
+        # over the latch (its plate's width, 0.3 mm each side) is higher
+        box(-b, -(LEVER[0] / 2 + 0.3 * MM), f, c, 0, STOP),
+        box(LEVER[0] / 2 + 0.3 * MM, b, f, c, 0, STOP),
         box(-BLADE[0], BLADE[0], BLADE[1], BLADE[2], TONGUE_Z, STOP),  # the tongue: blade
         box(FOOT[0], FOOT[1], BLADE[1], FOOT[2], TONGUE_Z, STOP),  # and the L-shaped key
     ]

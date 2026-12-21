@@ -10,8 +10,9 @@ held where the shoulder meets that edge. So the plug is two rigid bodies:
 - the latch (`Latch`): a revolute joint about the housing's X axis at its root, a torsion spring
   (an angular drive, target 0) holding its tail up.
 
-The fixed receptacle is an RJ45 jack in a device face: a bore with room above the housing for the
-latch, the recess, and a back wall. The jack on a cable (the inline coupler) is still derived from
+The fixed receptacle is an RJ45 jack in a device face: a bore the housing's size (a jack's cavity
+is the plug's 11.68 mm by 6.60 mm, sources.py), with a channel above it for the latch only, the
+recess, and a back wall. The jack on a cable (the inline coupler) is still derived from
 the plug's sections (connectors.py): it keeps clear of the latch at rest and has no recess.
 
 Frames as everywhere in Filaire (connectors.py): the mate frame's origin on the jack's front face
@@ -46,7 +47,7 @@ LATCH_RATE = 0.03  # N m/rad, the latch's spring
 LATCH_RANGE = (-0.10, 0.02)  # rad from rest: pressed down into its pocket, a little up
 POCKET = (2.3 * MM, 0.55 * MM, -2.3 * MM)  # under the tab, in the housing's top: half width, depth, from z
 GAP = 0.06 * MM  # the bore around the housing
-CEIL = 4.9 * MM  # the bore's ceiling, above the housing (room for the latch at rest)
+CEIL = 4.9 * MM  # the latch channel's ceiling, above the housing (room for the latch at rest)
 WALL = 1.0 * MM
 STOP = 14.7 * MM  # the back wall, for the housing's front (0.7 mm past latched)
 DEPTH = 17.0 * MM
@@ -170,6 +171,10 @@ def adapter(device_color: str = "#2b2d31") -> dict:
         box(-lw, lw, c + wl, c + wl + 0.3 * MM, w0, w1),  # the recess closed on top, a pocket
         box(-b, b, c, c + wl, w1, DEPTH),
         box(-b, b, -f, c, STOP, DEPTH),  # the back wall
+        # beside the latch channel the bore's ceiling is the housing's top: the cavity is the
+        # housing's height, only the channel over the latch is higher
+        box(-b, -lw, f, c, 0, STOP),
+        box(lw, b, f, c, 0, STOP),
     ]
     side, depth = DEVICE
     cy = (c + wl - f - wl) / 2

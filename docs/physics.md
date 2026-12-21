@@ -85,6 +85,7 @@ generator's objects) and runs, on CPU:
 | extraction | receptacles with a drawn extraction force: the plug, fully in, on a slide with that force as joint friction, pulled with a force rising to it in 5 s | breaks free (10 mm/s) within 5 % of the drawn force |
 | lock | bayonets: pushed fully in, turned by the locking angle (0.05 N·m max), then pulled back with 5 N; and pulled without the turn | turned, stays more than 90 % in; not turned, comes out |
 | latch | articulated plugs (LC, RJ45, DisplayPort, SATA): the housing on a free slide, its latch, release button (DisplayPort) and ferrule (LC) read from the file; pushed in (force rising to 15 N), let go in 0.3 s, drawn back with 2 N, pulled with up to 20 N (RJ45 and DisplayPort: their published latch strengths, 89 N and 49 N), then the latch pressed (30 mN·m; DisplayPort: its button pressed with 5 N) and pulled with 3 N; stiff contacts (0.5 ms) | latched within 0.2 mm of the mated position (RJ45: where 2 N draws it), the ferrule's spring (LC) within 5 % of the drawn force, held within 0.5 mm, out once pressed |
+| play | the latched plugs (LC, RJ45, DisplayPort, SATA): seated in the fixed receptacle on a free joint, its moving parts on their joints, the mating axis horizontal and its top up, as a jack in a wall; a downward force of its own weight and that of 15 cm of its cable at 20 mm behind the mate frame for 1 s; stiff contacts (0.5 ms) | tilts no more than 1.5 × 2 c / L (c the cavity's clearance each side, L the housing's length in the receptacle) and stays in within 0.5 mm |
 | push-pull | articulated push-pull plugs (SC): the inner housing on a free slide, its grip and ferrule and the adapter's two latch arms read from the files; the grip pushed in (up to 20 N), let go in 0.3 s, the housing pulled with up to 20 N, then the grip pulled with up to 15 N | latched within 0.2 mm, the ferrule's spring within 10 % of the drawn force, held within 0.5 mm, out by the grip |
 | bayonet | articulated bayonet plugs (ST; BNC in its fixed jack and the one on a cable): the body on a free slide, its nut or sleeve and its ferrule read from the file; pushed in (20 N), the nut turned a quarter turn by a hand (a speed servo, 1 turn/s, torque capped at 0.05 N·m), let go in 0.3 s, pulled with 20 N, then pushed, the nut turned back and the plug pulled with 5 N; stiff contacts (0.5 ms) | coupled within 0.2 mm, the nut within 10° of a quarter turn, the ferrule's spring (if any) within 10 % of the drawn force, held within 0.5 mm, off once the nut is turned back |
 | screw | articulated plugs (FC): the body on a slide ending at the mated position, the nut turned by a hand (a speed servo, 1.5 turn/s then 0.25 turn/s over the last 0.3 mm, torque capped at 0.05 N·m) while 1 N pushes; then the same torque the other way while 1 N pulls; stiff contacts (0.5 ms) | seats, the ferrule's spring within 5 % of the force drawn for it, comes off |
@@ -150,7 +151,7 @@ from the OpenUSD file, rendered in Blender:
 | `usb_c` | 167 | 0.0005–0.00087 | 32–35 | 3/3 (0.007 m/s, 0.03 mm) | sag −0.8 % | USB-C panel + inline ✓ |
 | `usb_a_to_c` | 175 | 0.00041–0.00071 | 30–32 | 3/3 (0.008 m/s, 0.02 mm) | sag −0.8 % | USB-A, USB-C ✓ |
 | `usb_micro` | 190 | 0.00029–0.00051 | 27–28 | 3/3 (0.010 m/s, 0.02 mm) | sag −0.8 % | USB-A, Micro-B ✓ |
-| `ethernet` | 123 | 0.0033–0.005 | 44–51 | 3/3 (0.005 m/s, 0.02 mm) | sag −0.8 % | RJ45 latched at 0.033 mm, held at 89 N (−0.20 mm), released when pressed; inline ✓ |
+| `ethernet` | 123 | 0.0033–0.005 | 44–51 | 3/3 (0.005 m/s, 0.02 mm) | sag −0.8 % | RJ45 latched at 0.033 mm, held at 89 N (−0.20 mm), released when pressed; inline ✓; play 0.49° (allowed 0.74°) ✓ |
 | `hdmi` | 91 | 0.011–0.018 | 87–93 | 3/3 (0.003 m/s, 0.02 mm) | sag −0.8 % | HDMI panel + inline ✓ |
 | `audio_jack` | 190 | 0.00022–0.00039 | 20–22 | 3/3 (0.007 m/s, 0.02 mm) | sag −0.8 % | 3.5 mm panel + inline ✓ |
 | `xlr_mic` | 111 | 0.0013–0.0024 | 134–137 | 3/3 (0.018 m/s, 0.01 mm) | sag −0.8 % | XLR3 panel + inline ✓ |
@@ -159,11 +160,11 @@ from the OpenUSD file, rendered in Blender:
 | `ribbon_idc` | 52 | 0.00011–0.00017 | 24–26 | 3/3 (0.004 m/s, 0.00 mm) | sag −0.8 % | IDC ✓ |
 | `coiled_handset` | 66 | (coil) | 108–114 | 3/3 (0.001 m/s, 0.00 mm) | sag −0.8 % | RJ9 ✓ |
 | `fiber_fc` | 222 | 0.00016–0.00028 | 20 | 2/2 (0.005 m/s, 0.01 mm) | sag −0.8 % | FC screwed on in 3.9 turns, spring −3.2 %, off ✓ |
-| `fiber_lc` | 250 | 0.000031–0.000055 | 5.7–5.9 | 3/3 (0.003 m/s, 0.02 mm) | sag −0.8 % | LC latched at 0.042 mm, spring +0.1 %, held at 20 N, released ✓ |
+| `fiber_lc` | 250 | 0.000031–0.000055 | 5.7–5.9 | 3/3 (0.003 m/s, 0.02 mm) | sag −0.8 % | LC latched at 0.042 mm, spring +0.1 %, held at 20 N, released ✓; play 0.68° (allowed 1.32°) ✓ |
 | `fiber_sc` | 222 | 0.00016–0.00028 | 14.6–14.7 | 3/3 (0.004 m/s, 0.02 mm) | sag −0.8 % | SC latched at −0.032 mm by 2 arms, spring −7.0 %, held at 20 N, out by the grip ✓ |
 | `fiber_st` | 222 | 0.00016–0.00028 | 20.6–20.8 | 2/2 (0.006 m/s, 0.007 mm) | sag −0.8 % | ST coupled at 0.0 mm, nut turned 90.5°, spring −3.3 %, held at 20 N, off ✓ |
-| `displayport` | 91 | 0.011–0.018 | 74–76 | 2/2 (0.003 m/s, 0.003 mm) | sag −0.9 % | DisplayPort latched at 0.04 mm, held at 49 N (−0.03 mm), out by its button ✓ |
-| `sata_data` | 79 | 0.00027–0.0005 (flat) | 24–25 | 2/2 (0.000 m/s, 0.001 mm) | sag −0.8 % | SATA latched at 0.014 mm, held at 20 N (−0.03 mm), out by its tab ✓ |
+| `displayport` | 91 | 0.011–0.018 | 74–76 | 2/2 (0.003 m/s, 0.003 mm) | sag −0.9 % | DisplayPort latched at 0.04 mm, held at 49 N (−0.03 mm), out by its button ✓; play 0.80° (allowed 1.21°) ✓ |
+| `sata_data` | 79 | 0.00027–0.0005 (flat) | 24–25 | 2/2 (0.000 m/s, 0.001 mm) | sag −0.8 % | SATA latched at 0.014 mm, held at 20 N (−0.03 mm), out by its tab ✓; play 0.97° (allowed 1.47°) ✓ |
 
 Every keyed connector was stopped at 90° and 180° (at most 12 % of its
 depth, the IDC socket's flat face entering a little before its key meets the

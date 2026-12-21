@@ -20,6 +20,10 @@
   fully in, sits on a slide whose joint friction is the receptacle's
   `filaire:extractionForce`; a pull rising by 2 N/s must not move it before
   that force, and must draw it out within 5 % of it.
+- **play** (latched plugs: LC, RJ45, DisplayPort, SATA): seated in the fixed
+  receptacle on a free joint, a horizontal jack, with the weight of the plug
+  and of 15 cm of its cable at its back; it must tilt no more than its
+  cavity's clearance allows (play_check).
 """
 
 from __future__ import annotations
@@ -33,7 +37,7 @@ import mujoco
 import numpy as np
 from pxr import Usd
 
-from .. import dp, rj45, sata
+from .. import dp, lc, rj45, sata
 from .mujoco_model import add_hulls, cable_model, chain_model, coarsen
 from .usd_reader import cable_paths, end_options, read_cable, read_sockets
 
@@ -540,6 +544,87 @@ def latch_check(
     }
 
 
+# ------------------------------------------------------------------ play
+
+HANGING = 0.15  # m of cable whose weight a plugged connector carries, at the back of the plug
+REAR = 0.02  # m behind the mate frame, where that weight (and the plug's own) is applied
+PLAY_MARGIN = 1.5  # times the tilt the clearance allows: soft contacts give a little more
+
+
+def play_check(plug, receptacle_hulls, clearance: float, load: float, seconds: float = 1.0) -> dict:
+    """How far a latched plug tilts in its receptacle when nothing holds it, as a jack in a wall
+    with a cable hanging from it. The plug starts seated (its mate frame on the receptacle's), on a
+    free joint, the mating axis horizontal and the plug's top (mate +Y) up; its moving parts are on
+    their joints. A downward force of `load` N (its own weight and HANGING of its cable) pulls REAR
+    behind the mate frame for `seconds`. A rigid plug in a cavity `clearance` wider than it on
+    each side turns at most by about 2 clearance / L, L the length it is in (its housing's front);
+    it must turn no more than PLAY_MARGIN times that, and stay in."""
+    spec = mujoco.MjSpec()
+    spec.option.timestep = 1e-4
+    spec.option.gravity = [0, 0, 0]  # the load stands for the weights; it is applied at REAR
+    spec.option.cone = mujoco.mjtCone.mjCONE_ELLIPTIC
+    spec.option.impratio = 10
+    spec.default.geom.solref = [5e-4, 1.0]
+    spec.default.geom.solimp = [0.95, 0.99, 1e-4, 0.5, 2.0]
+    add_hulls(spec, spec.worldbody, receptacle_hulls, "rec", 0.2, (0.8, 0.8, 0.8, 1))
+    b = spec.worldbody.add_body(name="plug", pos=[0, 0, 0])
+    b.add_freejoint(name="free")
+    _explicit(b, plug.mass, plug.inertia)
+    add_hulls(spec, b, plug.mate_hulls, "plug", 0.2)
+    _moving_parts(spec, b, plug)
+    model = spec.compile()
+    data = mujoco.MjData(model)
+    body = model.body("plug").id
+    mujoco.mj_forward(model, data)
+    rear = np.array([0.0, 0.0, -REAR])
+    f = np.array([0.0, -load, 0.0])
+    for _ in range(int(seconds / model.opt.timestep)):
+        R = data.xmat[body].reshape(3, 3)
+        at = data.xpos[body] + R @ rear
+        data.xfrc_applied[body, :3] = f
+        data.xfrc_applied[body, 3:] = np.cross(at - data.xipos[body], f)
+        mujoco.mj_step(model, data)
+        if not np.isfinite(data.qpos).all():
+            break
+    finite = bool(np.isfinite(data.qpos).all())
+    R = data.xmat[body].reshape(3, 3)
+    tilt = math.degrees(math.acos(max(-1.0, min(1.0, float(R[2, 2]))))) if finite else float("nan")
+    drop = float(-(data.xpos[body] + R @ rear)[1]) if finite else float("nan")
+    out = float(-data.xpos[body][2]) if finite else float("nan")
+    length = max(p[:, 2].max() for p in plug.mate_hulls)
+    allowed = math.degrees(2 * clearance / length) * PLAY_MARGIN
+    return {
+        "load_n": round(load, 4),
+        "tilt_deg": round(tilt, 3),
+        "allowed_deg": round(allowed, 3),
+        "rear_drop_mm": round(drop * 1e3, 3),
+        "out_mm": round(out * 1e3, 3),
+        "finite": finite,
+        "passed": bool(finite and tilt <= allowed and out < 5e-4),
+    }
+
+
+# the cavity around a latched plug's housing, each side: the bore the play check expects
+CLEARANCE = {"rj45": rj45.GAP, "sata": sata.GAP, "dp": dp.GAP, "lc": lc.BORE - lc.HW}
+
+
+def _play(key, plug, hulls, clearance, cable, log) -> dict:
+    p = play_check(plug, hulls, clearance, _hanging_load(cable, plug))
+    log(
+        f"play      {key:<20} {_word(p)}  tilted {p['tilt_deg']}° (allowed {p['allowed_deg']}°) "
+        f"under {p['load_n']} N, rear dropped {p['rear_drop_mm']} mm, out {p['out_mm']} mm"
+    )
+    return p
+
+
+def _hanging_load(cable, plug) -> float:
+    """The plug's weight and that of HANGING of its cable, N."""
+    pos = [s.position for s in cable.segments]
+    length = sum(float(np.linalg.norm(b - a)) for a, b in zip(pos[:-1], pos[1:], strict=True)) or 1.0
+    per_m = sum(s.mass for s in cable.segments) / length
+    return G * (plug.mass + sum(m.body.mass for m in plug.moving) + per_m * HANGING)
+
+
 def screw_check(plug, receptacle_hulls, torque: float = 0.05, seconds: float = 6.0) -> dict:
     """Screw an articulated plug (FC) onto its receptacle and off again, by its nut alone.
 
@@ -797,6 +882,7 @@ def run_folder(
                 f"held at {s['pull_n']:g} N ({s['pulled_20n_at_mm']} mm), "
                 f"released when pressed: {s['released']}"
             )
+            res["play"] = _play(key, plug, sock["hulls"], CLEARANCE[kind], cab, log)
             inline = f"{key}_inline"
             if inline in variants:  # the coupler, derived: the plug with its latch held, keyed
                 s2 = "a" if inline in end_options(stage, paths[0], "a") else "b"
@@ -820,6 +906,7 @@ def run_folder(
                 f"spring {s['spring_force_n']} N (drawn {s['drawn_force_n']} N, {s['error']:+.1%}), "
                 f"held at 20 N ({s['pulled_20n_at_mm']} mm), released when pressed: {s['released']}"
             )
+            report["insertion"][key]["play"] = _play(key, plug, sock["hulls"], CLEARANCE["lc"], cab, log)
             continue
         if sock["attrs"].get("filaire:threadPitch"):  # screwed on by its nut (fc.py): no push-in test
             plug.moving = cab.ends[side][0].moving
