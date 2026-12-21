@@ -124,6 +124,11 @@ def make_cable(
         )
     elif layout not in LAYOUTS:
         raise ValueError(f"unknown layout {layout!r}; choose from {', '.join(LAYOUTS)}")
+    if layout == "coil" and not coils(pr["profile"]):
+        raise ValueError(
+            f"{preset_key} is a flat cable {pr['profile'][1] * pr['profile'][2]:g} mm wide: coiled flat on "
+            "the ground it would be bent edgewise, about its stiff axis; choose straight or slack"
+        )
 
     selected, options = {}, {}
     rng_ends = _rng(seed, index, "ends")
@@ -227,6 +232,21 @@ def _footprint(c: Cable) -> tuple[np.ndarray, np.ndarray]:
     pts = np.asarray(pts)
     m = 0.06
     return pts.min(0)[:2] - m, pts.max(0)[:2] + m
+
+
+EDGEWISE_MAX = 10.0  # a flat cable is coiled only if edgewise it is at most this much stiffer
+
+
+def coils(profile: tuple) -> bool:
+    """Whether a cable of this profile can lie coiled flat on the ground. A coil in the ground plane
+    bends a flat cable edgewise, about its width: (width / thickness)² stiffer than flatwise. A SATA
+    cable (8.4 × 1.6 mm, 28 times) coiled at 0.1 m holds about 0.2 N·m, which the friction of its
+    20 g/m cannot hold: released, it springs straight at tens of m/s. A servo lead (3.2 × 1.05 mm,
+    9 times) coils and stays stable in MuJoCo."""
+    if profile[0] != "flat":
+        return True
+    n, pitch, thickness = profile[1:]
+    return (n * pitch / thickness) ** 2 <= EDGEWISE_MAX
 
 
 def _layout_rows(cables: list[Cable], row_width: float = 3.0) -> None:

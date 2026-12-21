@@ -14,7 +14,7 @@ Part of the [Filaire](../README.md) documentation.
 | `--count N`, `--seed S` | 6, 1 | number of cables, random seed; same options and seed give the same cables |
 | `--length L` | `1` | length in m of every cable; `preset` draws the preset's retail lengths (± tolerance) |
 | `--end-a V`, `--end-b V` | preset's draw | end variant of each end, independently: any `filaire ends` entry, on any cable |
-| `--layout` | preset's draw | `straight`, `slack` (random smooth curve) or `coil` (flat spiral on the floor) |
+| `--layout` | preset's draw | `straight`, `slack` (random smooth curve) or `coil` (flat spiral on the floor; refused for flat cables more than 10 times stiffer edgewise, such as SATA and ribbon, which it would bend about their stiff axis) |
 | `--color "#rrggbb"` | preset's draw | jacket colour of every cable |
 | `--modulus E` | preset's draw | effective Young's modulus of the cable in MPa (sets the stiffness) |
 | `--max-segments N` | 400 | upper bound on the rigid segments per cable (longer segments beyond it) |

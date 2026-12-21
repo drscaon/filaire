@@ -6,7 +6,8 @@ Layouts (all in the ground plane, z set separately):
 - slack: a smooth random curve (heading = sum of a few sines along the
   length), its curvature kept below 1 / minimum bend radius and the curve
   kept free of self-crossings;
-- coil: a loose flat spiral, as a cable coiled on the floor: loops at least
+- coil: a loose flat spiral, as a cable coiled on the floor (not for wide flat
+  cables, which it would bend edgewise: generator.coils): loops at least
   two cable widths apart, starting at a radius that leaves room for the end
   connector.
 

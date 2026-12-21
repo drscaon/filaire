@@ -303,7 +303,7 @@ def build_parser() -> argparse.ArgumentParser:
         choices=LAYOUTS,
         default=None,
         help="how the cables lie: straight, slack (a random smooth curve) or coil (a flat spiral on the "
-        "floor) (default: the preset's draw)",
+        "floor; refused for wide flat cables, which it would bend edgewise) (default: the preset's draw)",
     )
     g.add_argument(
         "--color",
