@@ -130,7 +130,9 @@ cord, FC, LC, SC and ST fibre patch cords; imported from the OpenUSD files into 
   one on a cable, an RJ45 plug latched, pulled with 89 N, then released
   by pressing its tab, a DisplayPort plug latched, pulled with 49 N, then
   released by its button, and a SATA cable connector latched, pulled, then
-  released by its tab.
+  released by its tab; and each latched plug, left free in its receptacle
+  with its cable's weight at its back, tilting no more than its cavity's
+  clearance allows.
 - **A Blender add-on** (`filaire blender-addon`): rigid bodies and
   constraints set up on every USD import, and the same drop check in
   Blender (`filaire blender-test`).

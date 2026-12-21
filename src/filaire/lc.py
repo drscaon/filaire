@@ -12,9 +12,9 @@ pressed, it comes out. So the plug is three rigid bodies:
   spring (an angular drive, target 0) holding it up;
 - the ferrule (`Ferrule`): a prismatic joint along +Z, its spring a linear drive.
 
-The fixed receptacle is an LC adapter in a device face: a square bore with room above the housing
-for the latch, the window, a stop for the housing's front, the sleeve around the ferrule and the
-other side's ferrule at the optical plane.
+The fixed receptacle is an LC adapter in a device face: a square bore 0.05 mm around the housing,
+with a channel above it for the latch only, the window, a stop for the housing's front, the sleeve
+around the ferrule and the other side's ferrule at the optical plane.
 
 Frames as everywhere in Filaire (connectors.py): the mate frame's origin on the adapter's front
 face when the plug is latched, +Z the insertion direction. Lengths in metres.
@@ -58,7 +58,7 @@ LATCH_RATE = 0.02  # N m/rad, the latch's torsion spring
 LATCH_RANGE = (-0.235, 0.02)  # rad from rest: pressed down into its pocket, a little up
 POCKET = (1.7 * MM, 1.25 * MM, -2.8 * MM)  # under the plate, in the housing's top: half width, depth, from z
 BORE = 2.30 * MM  # adapter: half width of the bore (0.05 mm around the housing)
-CEIL = 3.30 * MM  # the bore's ceiling, above the housing (room for the latch)
+CEIL = 3.30 * MM  # the latch channel's ceiling, above the housing (room for the latch)
 WALL = 1.0 * MM
 STOP = 7.2 * MM  # the stop for the housing's front (0.7 mm past latched)
 OPTICAL_PLANE = 9.0 * MM
@@ -200,6 +200,10 @@ def adapter(device_color: str = "#2b2d31") -> dict:
         box(-b, b, -b, -hole, STOP, DEPTH),
         box(-b, -hole, -hole, hole, STOP, OPTICAL_PLANE - 0.6 * MM),
         box(hole, b, -hole, hole, STOP, OPTICAL_PLANE - 0.6 * MM),
+        # beside the latch channel the bore's ceiling is the housing's top: only the channel over
+        # the latch (its plate's width, 0.3 mm each side) is higher
+        box(-b, -(LEVER[0] / 2 + 0.3 * MM), b, c, 0, STOP),
+        box(LEVER[0] / 2 + 0.3 * MM, b, b, c, 0, STOP),
     ]
     # the sleeve's end: a ring around the ferrule just before the optical plane
     sleeve = [box(-hole, hole, FERRULE_RADIUS + 0.01 * MM, hole, OPTICAL_PLANE - 0.6 * MM, OPTICAL_PLANE)]

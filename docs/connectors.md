@@ -163,8 +163,9 @@ The LC fibre plug (IEC 61754-20) latches instead of screwing:
   as its spring): Ø1.25; the latched position is where its spring gives the
   force drawn for it, 5.0 to 6.0 N (the standard's range when mated).
 
-The fixed receptacle is an LC adapter in a device face: a square bore with room
-above the housing for the latch, a window in its ceiling where the lug's back
+The fixed receptacle is an LC adapter in a device face: a square bore 0.05 mm
+around the housing, with a channel above it for the latch only (the lever's
+width and 0.3 mm each side), a window in its ceiling where the lug's back
 face rests when the plug is latched (the mate frame's origin is then on the
 adapter's front face), a stop 0.7 mm further in, the sleeve's end and the other
 side's ferrule at the optical plane.
@@ -275,8 +276,10 @@ The RJ45 plug (8P8C, IEC 60603-7) latches into its jack:
   on top whose back face leans back, so that a pull draws it up into the
   recess, not out.
 
-The fixed **RJ45 jack** (`sockets.usdc`) is the family's own: a bore with room
-above the housing for the latch at rest, its ceiling pressing the shoulder
+The fixed **RJ45 jack** (`sockets.usdc`) is the family's own: a bore the
+housing's size, 0.06 mm around it (a jack's cavity is the plug's 11.68 ×
+6.60 mm), with a channel above it for the latch only (the tab's width and
+0.3 mm each side), the channel's ceiling pressing the shoulder
 down on the way in, a recess (closed on top) the shoulder snaps up into, and a
 back wall; it keeps the published mating forces (`filaire:insertionForceMax`,
 `filaire:extractionForceMax`, `filaire:latchedExtractionForceMin`). The
@@ -335,8 +338,10 @@ metal latch spring on its top:
   back faces leaning back.
 
 The fixed **SATA signal connector** (`sockets.usdc`) is the family's own: the
-tongue with its key, the floor and walls, the top cover with two depressions
-in its underside that the shoulders snap up into, and the back wall. It
+tongue with its key, the floor and walls 0.06 mm around the housing, the top
+cover, down on the housing beside a channel for the latch (the plate's width
+and 0.3 mm each side), with two depressions in the channel's ceiling that the
+shoulders snap up into, and the back wall. It
 carries the published forces: insertion 45 N at most, extraction 10 N at
 least. The arrangement is that of a latching SATA connector (US 7083459 B1);
 no public figure for the latch's strength was found, so the check pulls with
