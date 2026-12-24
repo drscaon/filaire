@@ -17,6 +17,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 
+- `filaire sim-test` checks the coil of a coiled cord again. Since 0.3.0b1, when the cord got straight leads at its plugs, it took the cord for a straight cable and measured the sag of a lead. The coil itself was right: its extension under its own weight is the one of spring theory.
 - The simulation checks fail when MuJoCo resets an unstable simulation (its bad-acceleration warning). The state it resets to is finite, so a cable that had blown up could pass the drop check.
 
 ### Documentation

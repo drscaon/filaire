@@ -37,6 +37,13 @@ def test_coil_matches_spring_theory(tmp_path):
     assert r["passed"], r
 
 
+def test_the_suite_hangs_a_coiled_cord_by_its_coil(tmp_path):
+    # its first joints are those of a straight lead: the suite took it for a straight cable
+    folder = write_outputs(generate_scene("coiled_handset", count=1, length=0.2), tmp_path)
+    r = run_folder(folder, cables=0, verbose=False)["stiffness"]
+    assert r["passed"] and r["extension_mm"] > 10, r
+
+
 @pytest.mark.parametrize("key", ["usb_c", "usb_a", "jack35"])
 def test_insertion_and_keying(key, usb):
     from filaire.cable import connector_end
@@ -54,6 +61,7 @@ def test_run_folder(usb):
     report = run_folder(usb, cables=1, seconds=1.0, verbose=False)
     assert (usb / "sim_test" / "sim_test.json").exists()
     assert report["insertion"]["usb_c"]["panel"]["passed"]
+    assert "tip_deflection_mm" in report["stiffness"]
 
 
 def test_cables_fall_on_an_obstacle_and_each_other(tmp_path):

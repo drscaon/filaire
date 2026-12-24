@@ -168,6 +168,13 @@ def coil_check(cable) -> dict:
     }
 
 
+def stiffness_check(cable) -> dict:
+    """The coil of a coiled cord (coil_check), the sag of any other cable (sag_check). The coil is
+    looked for along the whole cord: its first and last joints are its straight leads', which do not
+    stretch."""
+    return coil_check(cable) if any(j.free_axial for j in cable.joints) else sag_check(cable)
+
+
 # -------------------------------------------------------------- insertion
 
 
@@ -830,15 +837,13 @@ def run_folder(
             f"penetration {r['max_ground_penetration_mm']} mm  [{r['ends']['a']} / {r['ends']['b']}]"
         )
 
-    first = read_cable(stage, paths[0])
-    if first.joints and first.joints[0].free_axial:
-        r = coil_check(first)
+    r = stiffness_check(read_cable(stage, paths[0]))
+    if "extension_mm" in r:
         log(
             f"coil      {r['cable']:<20} {_word(r)}  extension {r['extension_mm']} mm, "
             f"theory {r['spring_theory_mm']} mm ({r['error']:+.1%})"
         )
     else:
-        r = sag_check(first)
         log(
             f"sag       {r['cable']:<20} {_word(r)}  tip {r['tip_deflection_mm']} mm, "
             f"beam {r['beam_theory_mm']} mm ({r['error']:+.1%})"
