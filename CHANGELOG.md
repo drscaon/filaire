@@ -6,6 +6,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.12.0b1] - 2026-12-25 (beta)
+
 ### Changed
 
 - The fixed RJ45 jack, LC adapter and SATA device connector are as tall as the plug's housing, 0.06 mm (LC: 0.05 mm) above it, with a channel over the latch only. Their ceiling was the latch's height over the whole width (RJ45 1.6 mm, LC 1.05 mm, SATA 1.1 mm above the housing), so a latched plug left free tilted in it: 4.4° for the RJ45 and 7.0° for the LC with 15 cm of cable hanging, now 0.5° and 0.7°. Latching, holding and release are unchanged (`filaire sim-test`).
