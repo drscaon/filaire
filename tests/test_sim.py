@@ -1,3 +1,6 @@
+import importlib.util
+from pathlib import Path
+
 import pytest
 
 mujoco = pytest.importorskip("mujoco")
@@ -35,6 +38,22 @@ def test_coil_matches_spring_theory(tmp_path):
     folder = write_outputs(generate_scene("coiled_handset", count=1, length=0.2), tmp_path)
     r = coil_check(_cable(folder, "coiled_handset"))
     assert r["passed"], r
+
+
+def test_the_coil_rod_agrees_with_the_coil_itself():
+    """The rod's three springs against an independent model, the wire wound turn by turn: each joint
+    has the bending and twist of the bare wire, and nothing of the coil's formulas."""
+    path = Path(__file__).parent.parent / "scripts" / "coil_model.py"
+    spec = importlib.util.spec_from_file_location("coil_model", path)
+    coil_model = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(coil_model)
+    cable = coil_model.cord()
+    pulled = coil_model.stretch(cable, 1.5, turns=4, per_turn=12)
+    assert pulled["coil"] - 1 == pytest.approx(pulled["rod"] - 1, rel=0.08)
+    bent = coil_model.bend(cable, 0.05, turns=4)
+    assert bent["coil"] == pytest.approx(bent["rod"], rel=0.03)
+    twisted = coil_model.twist(cable, 10, turns=4)
+    assert twisted["coil"] == pytest.approx(twisted["rod"], rel=0.03)
 
 
 def test_the_suite_hangs_a_coiled_cord_by_its_coil(tmp_path):

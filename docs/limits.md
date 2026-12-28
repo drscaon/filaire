@@ -62,6 +62,15 @@ Part of the [Filaire](../README.md) documentation.
   5.1 and 3.4 mm at 5, 20 and 50 iterations, against 13.8 mm by beam theory,
   because XPBD does not carry its constraint multipliers across iterations. A
   limit of the solver, not of the file.
+- **A coiled cord is a rod along its axis.** Its turns are in the visual mesh
+  only. They do not catch on an edge or on each other, and nothing fits between
+  them: the cord collides as a tube of the coil's outer diameter, which does not
+  get thinner as it stretches. While the turns touch, in a cord at rest, a real
+  coil has 1.6 to 1.7 times the rod's bending stiffness. Pulled far, the rod
+  stretches too much, by 9 % at three times its length and 21 % at five, and its
+  free end does not turn as a helix's does (about 1° per turn of coil at three
+  times the length, 8° at five). Measured against the coil simulated turn by
+  turn: [Physics](physics.md#the-rod-against-the-coil-itself).
 - **Elastic, straight rest shape.** No plastic set (a real cable keeps its
   coils), no initial tension in coiled cords, no knots.
 - **Isaac Sim not tested here.** The files follow the standard `UsdPhysics`

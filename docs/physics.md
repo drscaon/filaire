@@ -20,7 +20,8 @@ Part of the [Filaire](../README.md) documentation.
   twist `E I p / (π D)`, and an axial spring `4 G J / (π D³ n)` shared by
   free `transX` joints, limited (`PhysicsLimitAPI`) from 0 (a close-coiled cord
   does not compress: its turns touch) to the stretch at which the wire is
-  straight. The coil itself is in the visual mesh. As on a real
+  straight. The coil itself is in the visual mesh only
+  ([why, and what it costs](#the-rod-against-the-coil-itself)). As on a real
   handset cord, each plug is on a straight lead of bare wire (4–8 cm, drawn
   per end, added to the coiled length): there the joints bend and twist like
   the wire (`E I`, `G J`), do not stretch, and the segments weigh and collide
@@ -136,6 +137,32 @@ springs back on its axial spring, cannot shorten past its touching turns,
 bounces a few times and settles on its hanging length. Simulated in MuJoCo
 from the OpenUSD file, rendered in Blender:
 [`scripts/coil_gif.py`](https://github.com/drscaon/filaire/blob/main/scripts/coil_gif.py).*
+
+### The rod against the coil itself
+
+A coiled cord is a rod, not a helix, to stay light enough to simulate and
+loadable by any engine that reads `UsdPhysics` joints. 25 cm of coil is 85 turns
+of wire. The whole cord is 24 bodies as a rod; its coil alone would be 1,020, at
+12 links per turn, and in MuJoCo a step costs about the cube of a chain's joints.
+
+[`scripts/coil_model.py`](https://github.com/drscaon/filaire/blob/main/scripts/coil_model.py)
+winds that chain, with the bending and twist of the bare wire at each joint and
+nothing of the coil's formulas, and puts the same loads on both (MuJoCo 4.2.0,
+28 December 2026, 2.8 mm wire on a coil of 8.5 mm):
+
+| | The rod, against the coil itself |
+|---|---|
+| Pulled to 1.2, 2, 3 and 5 times its length | stretches 1 %, 4 %, 9 % and 21 % too far |
+| Bent to a radius of 100, 50 and 30 mm, turns apart | stiffness within 1 % |
+| Twisted by 10° per turn, either way | stiffness within 1 % |
+| Bent to the same radii, turns touching | too soft: the coil has 1.6 to 1.7 times its stiffness |
+| One MuJoCo step, on one CPU core | 0.2 ms, against about 3 s |
+
+The turns come apart when the cord is pulled or hangs. In a cord at rest they
+touch: it bends about its inner side, where the turns press on each other, and
+has to open on the outer side, which the rod does not model.
+[Limits](limits.md) lists the rest. A coil of 4 turns is compared on every
+commit (`tests/test_sim.py`).
 
 ### Results
 
