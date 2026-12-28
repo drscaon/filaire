@@ -39,7 +39,8 @@ The README images are made by [`scripts/`](https://github.com/drscaon/filaire/bl
 connector family, connector sheet, GitHub social preview
 `docs/images/social_preview.png`, to upload in the repository's Settings >
 General > Social preview), `drop_gif.py` (the MuJoCo drop animation), `coil_gif.py` (the coiled cord
-pulled and let go).
+pulled and let go). `coil_model.py` compares the coiled cord's rod with its coil
+simulated turn by turn ([Physics](physics.md#the-rod-against-the-coil-itself)).
 
 ### Reproducibility references
 
