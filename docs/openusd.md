@@ -80,14 +80,41 @@ file as a layer over it, `filaire_<preset>_physx.usda` and
 |---|---|---|
 | every rigid body | `PhysxRigidBodyAPI` | 32 position and 4 velocity solver iterations (light links on stiff joints need many), depenetration velocity capped at 1 m/s, no CCD |
 | every collider but the ground | `PhysxCollisionAPI` | contact offset 0.5 mm, rest offset 0 |
+| every cable, an articulation | `PhysxArticulationAPI` | the same iteration counts: PhysX solves an articulation with its own, not with its links' |
+| every joint between two segments, on `rotX`, `rotY` and `rotZ` | `PhysxJointAxisAPI` | an armature, k (dt / 0.3)² for the axis's stiffness k at dt = 1/120 s (see [Armature and starting angles](#armature-and-starting-angles)) |
+| | `PhysicsJointStateAPI` | the joint's angle in the pose the file gives, as PhysX reads it: a rotation vector |
 
 The layer has the file as its only sublayer and holds `over`s only, so
 opening it (Isaac Sim: File > Open) gives the file with these settings, and
 the file alone is still complete for every other engine. The settings of a
 connector are written inside the variant that brings it, so they follow the
 end you select. `python -m filaire.physx <folder>` checks the layers of a
-pack; the OpenUSD validators run on them in CI. Not simulated: see
-[Limits](limits.md#limits).
+pack; the OpenUSD validators run on them in CI. What has been simulated with
+it, and what has not, is in [Limits](limits.md#limits).
+
+### Armature and starting angles
+
+PhysX's articulations, and Newton's MuJoCo solver, move a cable by its joint
+angles. They need two things of it that the file does not say:
+
+- **An armature on each joint.** A segment is light and its joint stiff: left
+  to itself, a joint of a USB-C cable swings about 1400 times a second. At the
+  steps robots are simulated with, 1/60 to 1/240 s, a solver cannot follow that
+  and the cable blows up. The armature is inertia added to the joint's own
+  coordinate, between the two links, so that a step of 1/120 s is a small part
+  of the joint's swing (0.3 rad of its phase). It is the rule of Filaire's
+  MuJoCo model, for a larger step. A static shape does not depend on it, and a
+  cable that moves as a whole hardly feels it: 1 m cables of seven presets,
+  held at one end and let go flat, reach their lowest point within 0.01 s of
+  the same cables simulated without it at a step of 0.1 ms, their tip within
+  2 cm of the reference on the way down (Newton, steps of 1/120 and 1/240 s).
+- **The angles of the starting pose.** The file places every segment. An engine
+  that starts from the angles, and finds none, starts them at zero: a slack or
+  coiled cable springs out straight, tens of centimetres from where the file
+  puts it.
+
+The armature is sized for steps of 1/120 s and shorter. The one that suits
+another step dt is the layer's times (120 dt)².
 
 ## Newton layer
 
@@ -98,9 +125,10 @@ it, built the same way: `filaire_<preset>_newton.usda` and
 | On | What | Value |
 |---|---|---|
 | every collider but the ground | `newton:contactGap`, the distance from which contacts are generated | 0.5 mm, the PhysX layer's contact offset. Newton's own default, 0.1 m, is meant for robots |
-| every joint between two segments | `PhysicsLimitAPI` on `rotX`, `rotY`, `rotZ` | ±170°. The file leaves these rotations free, which is what UsdPhysics means by an axis with no limit; Newton 1.8 gives a generic joint a degree of freedom only on an axis with a limit, and would make the cable rigid. Two neighbouring segments never turn that far, so the limit is never reached |
-
+| every joint between two segments | `PhysicsLimitAPI` on `rotX`, `rotY`, `rotZ` | ±170°. The file leaves these rotations free, which is what UsdPhysics means by an axis with no limit; Newton (1.8 and 1.9) gives a generic joint a degree of freedom only on an axis with a limit, and would make the cable rigid. Two neighbouring segments never turn that far, so the limit is never reached |
 | every segment | its `PhysicsMassAPI` diagonal inertia, plus an armature | the armature Filaire's MuJoCo model gives the joints around it, k (dt / 0.3)² for the stiffest drive k, at dt = 1 ms; the mass stays the file's. A thin segment's own inertia (about 1e-10 kg m² for USB-C) is so small that Newton's XPBD solver cannot hold a drive against it: without the armature a cable held flat at one end hangs like a chain. XPBD has no joint armature, so it is written as inertia |
+| every joint between two segments, and every sprung joint of a connector | `NewtonJointAPI`: `newton:armature`, `newton:damping` | for the solvers that have a joint armature, MuJoCo Warp first (the default of Isaac Lab): [the armature](#armature-and-starting-angles), and the damping that is critical for it, as in Filaire's MuJoCo model. Newton takes one of each for all the axes of a joint; on a flat cable they suit the soft axis |
+| every joint between two segments | `PhysicsJointStateAPI` | the joint's angle in the pose the file gives, as Newton reads it: turns about x, then y, then z |
 
 The drives (twist and bending stiffness, damping) are the file's: Newton
 reads them and converts them from per degree to per radian. Under XPBD the
