@@ -8,20 +8,26 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [1.0.0] - 2027-01-02
 
-First stable version. From here on, the same version, preset, seed and options give the same drawn and measured values, and a release that changes them for an existing preset and seed raises the major version ([what 1.0 promises](https://github.com/drscaon/primvaria/blob/main/docs/stability.md)). Apart from the contract version they state, the files are those of 0.12.0b2; their engine layers are new.
+First stable version. From here on, the same version, preset, seed and options give the same drawn and measured values, and a release that changes them for an existing preset and seed raises the major version ([what 1.0 promises](https://github.com/drscaon/primvaria/blob/main/docs/stability.md)). Apart from the contract version they state and the SATA and LC plugs, the files are those of 0.12.0b2; their engine layers are new.
 
 ### Changed
 
 - Files state `primvaria:contract = "1"`: the [contract](https://github.com/drscaon/primvaria/blob/main/docs/contract.md) is no longer a candidate, and its rules are the same. Requires primvaria-contract 1.x.
 - The ground is 25 cm thick instead of 2 cm, its top still at z = 0 (primvaria-contract 1.0.0): an engine without continuous collision moves a body by its speed times the step, and a body that fell 0.8 m passed through 2 cm at 1/120 s.
 
+### Changed values
+
+- SATA plugs weigh 1.693 g instead of 1.696 g (`measured:end_a_mass_kg` and `measured:end_b_mass_kg` of `sata_data`): their cavity is 0.2 mm deeper, see *Fixed*.
+
 ### Fixed
 
+- **SATA and LC plugs latch every time.** A pressed latch reaches further back than at rest, so it springs up only once the plug has gone 0.2 to 0.3 mm past its latched place. A SATA plug, and an LC plug with the strongest spring of its range, were stopped 0.01 mm after that. MuJoCo's contacts give enough to hide it; in PhysX the SATA latch caught in some runs and not in others. The SATA plug's cavity is now 0.2 mm deeper and the LC ferrule travels 2.0 mm instead of 1.5. A test asks room for it of every latch.
+- The pieces of the SATA housing's collider run its whole length: the joint between two of them caught the socket's mouth.
 - **Cables no longer blow up in PhysX and in Newton's MuJoCo solver (Isaac Lab) at the steps robots are simulated with.** A cable's joints are stiff and its segments light: at 1/120 or 1/240 s most presets became non-finite. The PhysX and Newton layers now give every joint an armature, sized by the rule of Filaire's own MuJoCo model for a step of 1/120 s, and the Newton layer the damping that goes with it. In the open-source PhysX SDK 5.13 on CPU, 7 of the 30 presets stayed finite in a drop at 1/240 s without the armature, all 30 with it, from 1/120 s down; eight of them held at one end sag within 1 % of their own statics.
 - **Slack and coiled cables start in the file's pose in those engines.** They move a cable by its joint angles, which the layers did not give, so every cable started straight, tens of centimetres from where the file puts it. The layers now hold each joint's angle (`PhysicsJointStateAPI`).
 - The PhysX layer gives each cable's articulation the solver iterations it gave the links: PhysX solves an articulation with its own.
-- **Plugs enter their sockets in PhysX.** PhysX computes a convex hull from a mesh's own points and drops what stands out of it by less than 0.0007 of their unit, 0.7 mm in metres, more than the play of a plug: 5 of the 27 plugs that are simply pushed in did. The PhysX layer now gives each hull its points in millimetres under a scale of 0.001, at most 64 of its own vertices: the same shape in the world, and all 27 enter at 1/1000 s, the right way round only (open-source PhysX SDK 5.13, CPU).
-- The sprung parts of the connectors have an armature in the PhysX layer, as in the Newton one. The RJ45, SATA and DisplayPort latches hold their rated pull in the PhysX SDK; without it the SATA latch let go.
+- **Plugs enter their sockets in PhysX.** PhysX computes a convex hull from a mesh's own points and drops what stands out of it by less than 0.0007 of their unit, 0.7 mm in metres, more than the play of a plug: 5 of the 27 plugs that are simply pushed in did. The PhysX layer now gives each hull its points in millimetres under a scale of 0.001, at most 64 of its own vertices: the same shape in the world, and all 27 enter at steps from 1/60 to 1/1000 s, the right way round only (open-source PhysX SDK 5.13, CPU).
+- The sprung parts of the connectors have an armature in the PhysX layer, as in the Newton one. Pushed in and pulled, the RJ45, SATA, DisplayPort and LC latches hold the pull they are given for in the PhysX SDK (89, 20, 49 and 20 N, from 1/120 s); without it three of the four let go.
 - Newton layer: contacts as hard as in Filaire's own MuJoCo model (`mjc:solref`, `mjc:solimp`) for Newton's MuJoCo solver, the one Isaac Lab uses. The 27 plugs enter their sockets there too, at 1/1000 s.
 
 ### Documentation

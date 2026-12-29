@@ -38,7 +38,9 @@ SPRING_FORCE = (5.0, 6.0)  # N, ferrule compression force when mated (IEC 61754-
 FERRULE_RADIUS = 1.249 / 2 * MM  # the middle of grade 1, 1.2485 to 1.2495
 # approximate
 SPRING_RATE = 5.0 / MM  # N/m
-FERRULE_TRAVEL = 1.5 * MM
+# the latch springs up 0.29 mm past the latched place, where the ferrule is already pushed back by up to
+# 1.2 mm: with 1.5 mm of travel a plug with the strongest spring had 0.01 mm left to latch in
+FERRULE_TRAVEL = 2.0 * MM
 FERRULE_LENGTH = 7.0 * MM
 HW = 2.25 * MM  # housing: half width and half height
 HOUSING = (-10.0 * MM, 6.5 * MM)  # housing from its back to its front (in the adapter when latched)
