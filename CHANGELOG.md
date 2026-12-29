@@ -8,10 +8,12 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Changed values
 
-- SATA plugs weigh 1.693 g instead of 1.696 g (`measured:end_a_mass_kg` and `measured:end_b_mass_kg` of `sata_data`): their cavity is 0.2 mm deeper, see *Fixed*.
+- Every connector weighs up to 1.7 % less (`measured:end_a_mass_kg`, `measured:end_b_mass_kg`): its front edges are bevelled, see *Fixed*. The balance plug changes most, 0.563 g to 0.553 g; a USB-C plug weighs 1.935 g instead of 1.937 g.
+- SATA plugs weigh 1.692 g instead of 1.696 g (`measured:end_a_mass_kg` and `measured:end_b_mass_kg` of `sata_data`): their cavity is 0.2 mm deeper, see *Fixed*.
 
 ### Fixed
 
+- **A plug a little off its line goes in.** The front edges of plugs and receptacles were square, so a plug 0.05 mm to a side stopped on the receptacle's face, in MuJoCo as in PhysX. The plug's tip, the receptacle's mouth, the tongue and the pins inside now have lead-ins, as on real connectors: bevels up to 0.5 mm wide and twice as deep, seen and collided with. Held up to 0.2 mm off to each side and 1° about each axis, 186 pushes of 186 go in in PhysX at 1/120 s; 20 did. `filaire sim-test` has a check for it (*off line*).
 - **SATA and LC plugs latch every time.** A pressed latch reaches further back than at rest, so it springs up only once the plug has gone 0.2 to 0.3 mm past its latched place. A SATA plug, and an LC plug with the strongest spring of its range, were stopped 0.01 mm after that. MuJoCo's contacts give enough to hide it; in PhysX the SATA latch caught in some runs and not in others. The SATA plug's cavity is now 0.2 mm deeper and the LC ferrule travels 2.0 mm instead of 1.5. A test asks room for it of every latch.
 - The pieces of the SATA housing's collider run its whole length: the joint between two of them caught the socket's mouth.
 - **Cables no longer blow up in PhysX and in Newton's MuJoCo solver (Isaac Lab) at the steps robots are simulated with.** A cable's joints are stiff and its segments light: at 1/120 or 1/240 s most presets became non-finite. The PhysX and Newton layers now give every joint an armature, sized by the rule of Filaire's own MuJoCo model for a step of 1/120 s, and the Newton layer the damping that goes with it. In the open-source PhysX SDK 5.13 on CPU, 7 of the 30 presets stayed finite in a drop at 1/240 s without the armature, all 30 with it, from 1/120 s down; eight of them held at one end sag within 1 % of their own statics.
@@ -23,6 +25,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Documentation
 
+- docs/connectors.md and docs/limits.md: the lead-ins, and how far off its line a plug may be.
 - The README names Isaac Lab and PhysX among the engines the files are run in, and links to how to use them in Isaac Lab.
 - docs/usage.md: cables for training a robot, with their speed by number of segments. docs/openusd.md: why the layers hold an armature and starting angles. docs/limits.md: what has been simulated in PhysX and in Newton with MuJoCo Warp, with which settings, and what has not.
 

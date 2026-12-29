@@ -30,6 +30,7 @@ import math
 import numpy as np
 
 from . import geometry2d as g2
+from . import leadin
 from .mesh3d import TriMesh, extrude, merge
 from .moving import MovingPart, box, pocketed_box, props, shift
 
@@ -112,6 +113,7 @@ def _mesh_of(points: np.ndarray) -> TriMesh:
 def plug(cable_color: str) -> dict:
     """The RJ45 plug's two bodies: {"frame": (visuals, hulls, mass, com, inertia), "moving": [latch]}."""
     housing = pocketed_box(-HW, HW, -HH, HH, *HOUSING, *POCKET, HINGE[1])
+    housing = [_mesh_of(p) for p in leadin.guide([h.points for h in housing], HOUSING[1], "tip")]
     from shapely import affinity
 
     bw, bh, br, back = BOOT
@@ -179,6 +181,7 @@ def adapter(device_color: str = "#2b2d31") -> dict:
     side, depth = DEVICE
     cy = (c + wl - f - wl) / 2
     device = box(-side / 2, side / 2, cy - side / 2, cy + side / 2, DEPTH, DEPTH + depth)
+    pieces = [_mesh_of(p) for p in leadin.guide([p.points for p in pieces], 0.0, "mouth")]
     hulls = [p.points for p in pieces + [device]]
     body = merge(pieces)
     visuals = [(body, JACK, "plastic"), (device, device_color, "plastic")]

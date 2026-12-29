@@ -51,15 +51,17 @@ Part of the [Filaire](../README.md) documentation.
   shell is solid.
   In Blender, a fixed receptacle's latch arm is anchored to one of the
   receptacle's passive colliders.
-- **No lead-in at a receptacle's mouth.** Pushed in at 2 cm/s with at most 5 N
-  by a hand that yields as a robot arm does, the 27 plugs that need no moving
-  part enter their sockets the right way round, and stay out the wrong way: in
-  the open-source PhysX SDK at steps from 1/60 to 1/1000 s, in Newton 1.9 with
-  MuJoCo Warp at 1/1000 s. They are held in line for that. Up to 0.05 mm and half
-  a degree off, one push of six stops at the mouth in PhysX: USB-C, D-sub, HDMI,
-  the DC barrels and the 3.5 mm jack, whose real parts have chamfers. Once in, 34
-  of 35 plugs stay in when pushed sideways (not SC, whose housing is a moving
-  part).
+- **How far off its line a plug may be.** The size of the lead-ins is an
+  estimate ([Sources](sources.md#lead_in)). Pushed in at 2 cm/s with at most
+  5 N by a hand that yields as a robot arm does, held up to 0.2 mm off to each
+  side and up to 1° off about each axis, the 31 plugs that go in by a push
+  alone do so: 742 pushes of 744 in the open-source PhysX SDK, at steps from
+  1/60 to 1/1000 s. Up to 0.3 mm and 2° off, one push in four stops on the way,
+  wedged by its tilt. The other four are turned or drawn in by a part of their
+  own (FC, ST, BNC, SC). The wrong way round, plugs stay out. In Newton 1.9
+  with MuJoCo Warp, at 1/1000 s, the 27 with no moving part go in held in line.
+  Once in, 34 of 35 plugs stay in when pushed sideways (not SC, whose housing
+  is a moving part).
 - **Moving parts at work: MuJoCo, and the latches in PhysX.** Pushed in and
   pulled by that hand, the RJ45, SATA, DisplayPort and LC latches snap in and
   hold the pull they are given for (89, 20, 49 and 20 N) in the PhysX SDK, from

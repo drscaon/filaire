@@ -16,6 +16,9 @@
   `sockets.usdc` (and into the receptacle on a cable, when the family has
   one), at 0°, 90° and 180° about the insertion axis. It must go in fully at
   the angles its keying allows and be stopped at the others.
+- **off line** (the same plugs, in the fixed receptacle): held by a hand on
+  springs 0.2 mm to a side, 1° askew and turned by 1°, the plug must go in all
+  the same: its lead-in and the receptacle's bring it back (off_line_check).
 - **extraction** (fixed receptacles with a drawn extraction force): the plug,
   fully in, sits on a slide whose joint friction is the receptacle's
   `filaire:extractionForce`; a pull rising by 2 N/s must not move it before
@@ -178,13 +181,37 @@ def stiffness_check(cable) -> dict:
 # -------------------------------------------------------------- insertion
 
 
+def _pusher(spec, joint: str, stiffness: float, damping: float, force: float) -> None:
+    """A position drive on a sliding joint, of at most `force` N."""
+    act = spec.add_actuator(name="push", target=joint, trntype=mujoco.mjtTrn.mjTRN_JOINT)
+    act.gaintype = mujoco.mjtGain.mjGAIN_FIXED
+    act.biastype = mujoco.mjtBias.mjBIAS_AFFINE
+    act.gainprm[0] = stiffness
+    act.biasprm[1] = -stiffness
+    act.biasprm[2] = -damping
+    act.forcelimited = True
+    act.forcerange = [-force, force]
+
+
+def _push(model, data, joint: str, depth: float, seconds: float) -> float:
+    """Drive the plug from 2 mm in front of the receptacle to its full depth; how deep its tip went
+    past the front face (m)."""
+    start = -(depth + 0.002)
+    q = model.joint(joint).qposadr[0]
+    data.qpos[q] = start
+    steps = int(seconds / model.opt.timestep)
+    for i in range(steps):
+        data.ctrl[0] = start + (0.0005 - start) * min(1.0, 1.25 * i / steps)
+        mujoco.mj_step(model, data)
+    return float(data.qpos[q] - start - 0.002)
+
+
 def insertion_check(plug, receptacle_hulls, depth: float, angle_deg: float, seconds: float = 1.0) -> dict:
     """Push a plug along its axis into a receptacle; both in the mate frame (origins coincide when in)."""
     spec = mujoco.MjSpec()
     spec.option.timestep = 1e-4
     spec.option.gravity = [0, 0, 0]
     add_hulls(spec, spec.worldbody, receptacle_hulls, "rec", 0.3, (0.8, 0.8, 0.8, 1))
-    start = -(depth + 0.002)
     a = math.radians(angle_deg)
     b = spec.worldbody.add_body(name="plug", pos=[0, 0, 0], quat=[math.cos(a / 2), 0, 0, math.sin(a / 2)])
     b.add_joint(name="slide", type=mujoco.mjtJoint.mjJNT_SLIDE, axis=[0, 0, 1], damping=2.0)
@@ -194,27 +221,57 @@ def insertion_check(plug, receptacle_hulls, depth: float, angle_deg: float, seco
     b.mass = max(plug.mass, 1e-3)
     b.inertia = list(np.maximum(plug.inertia, 1e-9))
     add_hulls(spec, b, plug.hulls, "plug", 0.3)
-    act = spec.add_actuator(name="push", target="slide", trntype=mujoco.mjtTrn.mjTRN_JOINT)
-    act.gaintype = mujoco.mjtGain.mjGAIN_FIXED
-    act.biastype = mujoco.mjtBias.mjBIAS_AFFINE
-    kp = 2000.0
-    act.gainprm[0] = kp
-    act.biasprm[1] = -kp
-    act.forcelimited = True
-    act.forcerange = [-5.0, 5.0]
+    _pusher(spec, "slide", 2000.0, 0.0, 5.0)
     model = spec.compile()
     data = mujoco.MjData(model)
-    q = model.joint("slide").qposadr[0]
-    data.qpos[q] = start
-    steps = int(seconds / model.opt.timestep)
-    for i in range(steps):
-        data.ctrl[0] = start + (0.0005 - start) * min(1.0, 1.25 * i / steps)
-        mujoco.mj_step(model, data)
-    reached = float(data.qpos[q] - start - 0.002)  # how deep the tip went past the front face
+    reached = _push(model, data, "slide", depth, seconds)
     return {
         "angle": angle_deg,
         "depth_reached_mm": round(reached * 1e3, 3),
         "fraction": round(reached / depth, 3),
+    }
+
+
+OFF_LINE = (2e-4, 1.0)  # m to a side and degrees askew, about where a robot puts a plug it sees
+HAND = (0.5, 1e-3)  # kg, kg m²: the hand of off_line_check
+HAND_SPRINGS = (2000.0, 2.0)  # N/m to its sides, N m/rad in its wrist
+
+
+def off_line_check(plug, receptacle_hulls, depth: float, side_deg: float, seconds: float = 1.0) -> dict:
+    """The push of insertion_check with the plug off its line: a hand holds it OFF_LINE to the side
+    `side_deg`, its tip leaning further that way, and turned by as much about its axis. The hand
+    gives on springs; without lead-ins the plug stops on the receptacle's face."""
+    spec = mujoco.MjSpec()
+    spec.option.timestep = 1e-4
+    spec.option.gravity = [0, 0, 0]
+    add_hulls(spec, spec.worldbody, receptacle_hulls, "rec", 0.3, (0.8, 0.8, 0.8, 1))
+    away, askew = OFF_LINE[0], math.radians(OFF_LINE[1])
+    a = math.radians(side_deg)
+    c, s = math.cos(a), math.sin(a)
+    (mass, inertia), (k, k_wrist) = HAND, HAND_SPRINGS
+    hand = spec.worldbody.add_body(name="hand", pos=[away * c, away * s, 0])
+    _explicit(hand, mass, [inertia] * 3)
+    slide, ball = mujoco.mjtJoint.mjJNT_SLIDE, mujoco.mjtJoint.mjJNT_BALL
+    damping = 2 * math.sqrt(k * mass)
+    hand.add_joint(name="x", type=slide, axis=[1, 0, 0], stiffness=k, damping=damping)
+    hand.add_joint(name="y", type=slide, axis=[0, 1, 0], stiffness=k, damping=damping)
+    hand.add_joint(name="slide", type=slide, axis=[0, 0, 1])
+    turn = np.array([-s, c, 1.0]) * askew  # the tip leans towards the side, and the plug is turned
+    quat = np.zeros(4)
+    mujoco.mju_axisAngle2Quat(quat, turn / np.linalg.norm(turn), float(np.linalg.norm(turn)))
+    b = hand.add_body(name="plug", pos=[0, 0, 0], quat=list(quat))
+    b.add_joint(name="wrist", type=ball, stiffness=k_wrist, damping=2 * math.sqrt(k_wrist * inertia))
+    _explicit(b, max(plug.mass, 1e-3), [inertia] * 3)
+    add_hulls(spec, b, plug.hulls, "plug", 0.3)
+    _pusher(spec, "slide", 2000.0, damping, 5.0)
+    model = spec.compile()
+    data = mujoco.MjData(model)
+    reached = _push(model, data, "slide", depth, seconds)
+    return {
+        "side": side_deg,
+        "depth_reached_mm": round(reached * 1e3, 3),
+        "fraction": round(reached / depth, 3),
+        "passed": bool(reached / depth >= 0.95),
     }
 
 
@@ -934,6 +991,13 @@ def run_folder(
         if sleeve is not None:  # an articulated bayonet sleeve (bnc.py): rigid for the keying and lock
             plug = replace(plug, hulls=list(plug.hulls) + list(sleeve.body.mate_hulls))
         res = {"panel": insertion_suite(plug, sock["hulls"], depth, keying)}
+        off = [off_line_check(plug, sock["hulls"], depth, side) for side in (45.0, 225.0)]
+        res["off_line"] = {"trials": off, "passed": all(t["passed"] for t in off)}
+        fr = ", ".join(f"{t['fraction']:.2f}" for t in off)
+        log(
+            f"off line  {key:<20} {_word(res['off_line'])}  held {OFF_LINE[0] * 1e3:g} mm to a side and "
+            f"{OFF_LINE[1]:g}° askew, depth reached {fr}"
+        )
         inline = f"{key}_inline"
         if inline in variants:
             s2 = "a" if inline in end_options(stage, paths[0], "a") else "b"
@@ -977,7 +1041,7 @@ def run_folder(
             )
         report["insertion"][key] = res
         for mount, suite in res.items():
-            if mount.startswith(("lock", "bayonet")) or mount == "extraction":
+            if mount.startswith(("lock", "bayonet")) or mount in ("extraction", "off_line"):
                 continue
             fr = ", ".join(f"{t['angle']}°: {t['fraction']:.2f}" for t in suite["trials"])
             log(

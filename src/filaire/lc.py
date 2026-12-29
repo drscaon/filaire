@@ -30,6 +30,7 @@ import math
 
 import numpy as np
 
+from . import leadin
 from .mesh3d import TriMesh, merge
 from .moving import MovingPart, box, cone, cylinder_hull, pocketed_box, props, ring, shift
 
@@ -133,6 +134,7 @@ def _mesh_of(points: np.ndarray) -> TriMesh:
 def plug(cable_color: str, spring_force: float) -> dict:
     """The LC plug's three bodies: {"frame": (visuals, hulls, mass, com, inertia), "moving": [...]}."""
     housing = pocketed_box(-HW, HW, -HW, HW, *HOUSING, *POCKET, HINGE[1])
+    housing = [_mesh_of(p) for p in leadin.guide([h.points for h in housing], HOUSING[1], "tip")]
     boot = cone(BOOT[0], BOOT[1], HOUSING[0], -BOOT[2])
     boot = TriMesh(boot.points, boot.faces[:, [0, 2, 1]])  # built with z1 < z0
     m_h, c_h, i_h = props(housing, DENSITY["housing"])
@@ -167,13 +169,13 @@ def plug(cable_color: str, spring_force: float) -> dict:
     )
 
     tip = ferrule_protrusion(spring_force)
-    fer = ring(0.0, FERRULE_RADIUS, tip - FERRULE_LENGTH, tip)
+    fer, fer_hull = leadin.peg(FERRULE_RADIUS, tip - FERRULE_LENGTH, tip, 16)
     m, c, i_f = props([fer], DENSITY["ferrule"])
     ferrule = MovingPart(
         "Ferrule",
         "prismatic",
         [(fer, ZIRCONIA, "plastic")],
-        [cylinder_hull(FERRULE_RADIUS, tip - FERRULE_LENGTH, tip, 16)],
+        [fer_hull],
         m,
         c,
         i_f,
@@ -207,6 +209,8 @@ def adapter(device_color: str = "#2b2d31") -> dict:
         box(-b, -(LEVER[0] / 2 + 0.3 * MM), b, c, 0, STOP),
         box(LEVER[0] / 2 + 0.3 * MM, b, b, c, 0, STOP),
     ]
+    pieces = leadin.guide([p.points for p in pieces], 0.0, "mouth")
+    pieces = [_mesh_of(p) for p in leadin.guide(pieces, STOP, "mouth")]
     # the sleeve's end: a ring around the ferrule just before the optical plane
     sleeve = [box(-hole, hole, FERRULE_RADIUS + 0.01 * MM, hole, OPTICAL_PLANE - 0.6 * MM, OPTICAL_PLANE)]
     sleeve += [box(-hole, hole, -hole, -FERRULE_RADIUS - 0.01 * MM, OPTICAL_PLANE - 0.6 * MM, OPTICAL_PLANE)]
@@ -230,6 +234,8 @@ def adapter(device_color: str = "#2b2d31") -> dict:
             OPTICAL_PLANE,
         )
     ]
+    sleeve = leadin.guide([p.points for p in sleeve], OPTICAL_PLANE - 0.6 * MM, "mouth")
+    sleeve = [_mesh_of(p) for p in sleeve]
     back = box(-b, b, -b, c, OPTICAL_PLANE + 3.0 * MM, DEPTH)
     side, depth = DEVICE
     cy = (c + wl - b - wl) / 2

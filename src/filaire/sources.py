@@ -21,7 +21,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from . import bnc, cable, dp, fc, lc, rj45, sata, sc, st, threads
+from . import bnc, cable, dp, fc, lc, leadin, rj45, sata, sc, st, threads
 from .catalog import CONNECTOR_FRICTION, CONNECTOR_RESTITUTION, JACKETS, POISSON, PRESETS
 from .connectors import CONNECTORS
 
@@ -352,6 +352,15 @@ SOURCES = {
         "moulded plugs, 2.2 to 2.5 for metal-shelled ones, 4.5 for a BNC; clearances of 0.05 to 0.3 mm, "
         "tighter for the small precise connectors",
     ),
+    "lead_in": Source(
+        "estimate",
+        "the lead-ins: how wide, and how much deeper than wide, the bevels are on the front edges of a "
+        "plug and of its receptacle",
+        ("https://img.pcbx.com/erp/file/part/spec/DD1B030HA1R500-JAE%20Electronics.pdf",),
+        note="real connectors have them, but few public drawings give their size. At most 0.5 mm wide on "
+        "each part, less on a thin wall: a plug and its receptacle together take in an error of 0.3 to "
+        "1.3 mm, the order of the 1.0 mm a docking connector's datasheet guarantees (JAE DD1)",
+    ),
     "strip": Source(
         "estimate",
         "length of insulated core and of bare copper at a stripped end",
@@ -632,6 +641,8 @@ def _materials() -> list[Value]:
     out += [
         Value("CONNECTOR_FRICTION", CONNECTOR_FRICTION, "", "friction_table", 0.3, 0.4),  # hard plastic
         Value("CONNECTOR_RESTITUTION", CONNECTOR_RESTITUTION, "", "restitution"),
+        Value("leadin.SIZE", leadin.SIZE * 1e3, "mm", "lead_in"),
+        Value("leadin.SLOPE", leadin.SLOPE, "", "lead_in"),
         Value("cable.STRIP_INSULATION", cable.STRIP_INSULATION * 1e3, "mm", "strip"),
         Value("cable.STRIP_COPPER", cable.STRIP_COPPER * 1e3, "mm", "strip"),
     ]

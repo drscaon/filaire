@@ -24,9 +24,8 @@ Values: the thread (M8 x 0.75), the spring force when mated (7.8 to 11.8 N), the
 
 from __future__ import annotations
 
-import numpy as np
-
-from . import threads
+from . import geometry2d as g2
+from . import leadin, threads
 from .mesh3d import TriMesh, mass_properties, merge
 from .moving import MovingPart, box, cone, cylinder_hull, props, ring, sector_hulls, shift
 
@@ -66,6 +65,12 @@ STEEL, NICKEL, ZIRCONIA, BOOT_PLASTIC = "#8c9096", "#c9ccd1", "#f2f0ea", "#e8c62
 DENSITY = {"frame": 7900.0, "nut": 8500.0, "ferrule": 6000.0, "boot": 1200.0, "adapter": 8500.0}
 
 
+def _annulus(inner: float, outer: float):
+    """A ring in the face plane, 48 sides as the meshes of moving.ring."""
+    axis = g2.Point(0.0, 0.0)
+    return axis.buffer(outer, quad_segs=12).difference(axis.buffer(inner, quad_segs=12))
+
+
 def ferrule_protrusion(force: float) -> float:
     """How far the free ferrule's tip stands past the mating plane (m) for the spring to give
     `force` (N) against the other ferrule at the optical plane."""
@@ -77,25 +82,22 @@ def plug(cable_color: str, spring_force: float, nut_clearance: float) -> dict:
     spring_force: N when mated (drawn in SPRING_FORCE); nut_clearance: m, radial per side (6H)."""
     zn, zs, rb = NOSE[2], SHOULDER[2], BODY[0]
     # ---- the body: nose and key ahead of the mating plane, shoulder, body, boot
-    nose = ring(NOSE[0], NOSE[1], 0.0, zn)
-    key = box(-KEY_WIDTH / 2, KEY_WIDTH / 2, KEY_RADIAL[0], KEY_RADIAL[1], 0.0, zn)
+    kw, (k0, k1) = KEY_WIDTH / 2, KEY_RADIAL
+    front = g2.union(_annulus(NOSE[0], NOSE[1]), g2.box(-kw, k0, kw, k1))
+    nose = leadin.mesh(front, 0.0, zn, leadin.leads(front, zn))
+    nose_hulls = [*sector_hulls(NOSE[0], NOSE[1], 0.0, zn, 12), box(-kw, kw, k0, k1, 0.0, zn).points]
     shoulder = ring(SHOULDER[0], SHOULDER[1], -zs, 0.0)
     body = ring(NOSE[0], rb, -BODY[1], -zs)
     boot = cone(BOOT[0], BOOT[1], -BODY[1], -BOOT[2])
     boot = TriMesh(boot.points * [1, 1, 1], boot.faces[:, [0, 2, 1]])  # frustum built with z1 < z0
-    metal = [nose, key, shoulder, body]
+    metal = [nose, shoulder, body]
     m_metal, c_metal, i_metal = props(metal, DENSITY["frame"])
     m_boot, c_boot, i_boot = props([boot], DENSITY["boot"])
     mass = m_metal + m_boot
     com = (m_metal * c_metal + m_boot * c_boot) / mass
     inertia = shift(i_metal, m_metal, c_metal - com) + shift(i_boot, m_boot, c_boot - com)
     frame_hulls = (
-        sector_hulls(NOSE[0], NOSE[1], 0.0, zn, 12)
-        + [
-            np.array(
-                [[x, y, z] for x in (-KEY_WIDTH / 2, KEY_WIDTH / 2) for y in KEY_RADIAL for z in (0.0, zn)]
-            )
-        ]
+        leadin.guide(nose_hulls, zn, "tip")
         + sector_hulls(SHOULDER[0], SHOULDER[1], -zs, 0.0, 12)
         + [cylinder_hull(rb, -BODY[1], -zs)]
         + [
@@ -135,13 +137,13 @@ def plug(cable_color: str, spring_force: float, nut_clearance: float) -> dict:
 
     # ---- the ferrule on its spring: free, it stands out so that mated it gives spring_force
     tip = ferrule_protrusion(spring_force)
-    fer = ring(0.0, FERRULE_RADIUS, tip - FERRULE_LENGTH, tip)
+    fer, fer_hull = leadin.peg(FERRULE_RADIUS, tip - FERRULE_LENGTH, tip, 24)
     m, c, inertia_f = props([fer], DENSITY["ferrule"])
     ferrule = MovingPart(
         "Ferrule",
         "prismatic",
         [(fer, ZIRCONIA, "plastic")],
-        [cylinder_hull(FERRULE_RADIUS, tip - FERRULE_LENGTH, tip, 24)],
+        [fer_hull],
         m,
         c,
         inertia_f,
@@ -158,21 +160,27 @@ def adapter(clearance: float, device_color: str = "#2b2d31") -> dict:
     {"visuals": [(TriMesh, colour, look)], "hulls": [...], "mass": kg}. clearance: m, radial per
     side of its external thread (6g)."""
     core = PROFILE["d3"] / 2 - clearance - 0.2 * MM  # under the thread pieces
-    barrel = threads.threaded_tube(PROFILE, 0.0, BARREL_THREAD, BORE, clearance)
-    sleeve = ring(SLEEVE[0], BORE, SLEEVE[1], OPTICAL_PLANE)
+    half, kr, kd = KEYWAY
+    # the barrel's wall: a keyway cut in its front at the key's side (+Y), full behind it
+    wall = sector_hulls(kr, core, 0.0, BARREL_THREAD, 24)
+    wall += sector_hulls(BORE, kr, 0.0, kd, 24, skip=lambda a: abs(a) < half)
+    mouth = min(lead.size for lead in leadin.of(wall, 0.0, "mouth"))
+    barrel = threads.threaded_tube(
+        PROFILE, 0.0, BARREL_THREAD, BORE, clearance, lead=(mouth, leadin.SLOPE * mouth)
+    )
+    collar = _annulus(SLEEVE[0], BORE)
+    entry = leadin.leads(collar, OPTICAL_PLANE - SLEEVE[1], g2.Polygon(collar.exterior))
+    sleeve = leadin.mesh(collar, OPTICAL_PLANE, SLEEVE[1], entry)
     fl, ft = FLANGE
     flange = box(-fl / 2, fl / 2, -fl / 2, fl / 2, BARREL_THREAD, BARREL_THREAD + ft)
     dev_side, dev_depth = DEVICE
     z_dev = BARREL_THREAD + ft
     device = box(-dev_side / 2, dev_side / 2, -dev_side / 2, dev_side / 2, z_dev, z_dev + dev_depth)
     other = ring(0.0, FERRULE_RADIUS, OPTICAL_PLANE, OPTICAL_PLANE + FERRULE_LENGTH / 2)
-    half, kr, kd = KEYWAY
     hulls = threads.segments(PROFILE, 0.0, BARREL_THREAD, clearance, "external")
-    # the barrel's wall: a keyway cut in its front at the key's side (+Y), full behind it
-    hulls += sector_hulls(kr, core, 0.0, BARREL_THREAD, 24)
-    hulls += sector_hulls(BORE, kr, 0.0, kd, 24, skip=lambda a: abs(a) < half)
+    hulls += leadin.guide(wall, 0.0, "mouth")
     hulls += sector_hulls(BORE, kr, kd, BARREL_THREAD, 24)
-    hulls += sector_hulls(SLEEVE[0], BORE, SLEEVE[1], OPTICAL_PLANE, 24)
+    hulls += leadin.guide(sector_hulls(SLEEVE[0], BORE, SLEEVE[1], OPTICAL_PLANE, 24), SLEEVE[1], "mouth")
     # the flange as a ring around the bore (the ferrule passes through it), the device face behind
     hulls += sector_hulls(BORE, fl / 2, BARREL_THREAD, BARREL_THREAD + ft, 24)
     hulls += [

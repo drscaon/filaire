@@ -5,10 +5,9 @@ from __future__ import annotations
 from dataclasses import dataclass
 
 import numpy as np
-import shapely
 from shapely.geometry.polygon import orient
 
-from .geometry2d import polygons
+from .geometry2d import polygons, triangles
 
 
 @dataclass
@@ -49,16 +48,6 @@ def merge(meshes: list[TriMesh]) -> TriMesh:
     return TriMesh(np.vstack(pts), np.vstack(faces))
 
 
-def _triangulate(poly) -> list[np.ndarray]:
-    """Triangles (3, 2) covering a polygon with holes, counter-clockwise."""
-    out = []
-    for t in shapely.constrained_delaunay_triangles(poly).geoms:
-        if t.area <= 0:
-            continue
-        out.append(np.asarray(orient(t, 1.0).exterior.coords)[:3])
-    return out
-
-
 def extrude(region, z0: float, z1: float) -> TriMesh:
     """Closed prism mesh of a plane region (holes allowed) between z0 < z1."""
     meshes = []
@@ -70,7 +59,7 @@ def extrude(region, z0: float, z1: float) -> TriMesh:
             pts.append(p)
             return len(pts) - 1
 
-        for tri in _triangulate(poly):
+        for tri in triangles(poly):
             a, b, c = (add((x, y, z1)) for x, y in tri)
             faces.append((a, b, c))  # top, normal +z
             a, b, c = (add((x, y, z0)) for x, y in tri)
@@ -123,7 +112,7 @@ def sweep(profile: np.ndarray, path: np.ndarray, normals: np.ndarray, caps: bool
         return mesh
     from shapely.geometry import Polygon
 
-    tris = _triangulate(orient(Polygon(profile), 1.0))
+    tris = triangles(orient(Polygon(profile), 1.0))
     extra_pts, extra_faces = [], []
     base = len(pts)
     for end, sign in ((0, -1.0), (n - 1, 1.0)):
