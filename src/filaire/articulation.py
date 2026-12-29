@@ -48,6 +48,18 @@ def stiffnesses(joint) -> dict[str, float]:
     }
 
 
+def springs(joint) -> dict[str, float]:
+    """The same of a sprung moving part of a connector, a latch or a ferrule: {"angular": N m/rad} or
+    {"linear": N/m}. It weighs milligrams: without an armature a SATA latch let go in PhysX."""
+    if not (joint.IsA(UsdPhysics.RevoluteJoint) or joint.IsA(UsdPhysics.PrismaticJoint)):
+        return {}
+    dof, unit = ("angular", DEG) if joint.IsA(UsdPhysics.RevoluteJoint) else ("linear", 1.0)
+    if not joint.HasAPI(UsdPhysics.DriveAPI, dof):
+        return {}
+    k = UsdPhysics.DriveAPI(joint, dof).GetStiffnessAttr().Get() or 0.0
+    return {dof: k / unit} if k > 0 else {}
+
+
 def _matrix(quat) -> np.ndarray:
     q = Gf.Quatd(quat)
     return Rotation.from_quat([*q.GetImaginary(), q.GetReal()]).as_matrix()

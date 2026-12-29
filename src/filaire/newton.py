@@ -7,6 +7,9 @@ the main file and which adds, as `over`s:
 * every collider but the shared ground: `newton:contactGap`, the distance from which contacts are
   generated, the same as the PhysX layer's contact offset. Newton's own default, 0.1 m, is meant
   for robots and floods its contact buffer with links this small;
+* the same colliders: `mjc:solref` and `mjc:solimp`, how hard a contact is to Newton's MuJoCo solver,
+  the default of Isaac Lab: a time constant of 2 ms, which the solver raises to two of its steps, as in
+  sim/mujoco_model.py. With MuJoCo's own 20 ms a cable at rest sinks into the floor at any step;
 * every joint between two segments: a limit of ±LIMIT degrees on each rotation (twist and both
   bendings). The file leaves these axes free, which UsdPhysics reads as free; Newton 1.8 gives a
   generic joint a degree of freedom only on an axis with a limit, and would make the cable rigid.
@@ -40,7 +43,7 @@ import sys
 from pathlib import Path
 
 import numpy as np
-from pxr import Sdf, Usd, UsdGeom, UsdPhysics
+from pxr import Sdf, Usd, UsdGeom, UsdPhysics, Vt
 from scipy.spatial.transform import Rotation
 
 from . import articulation, physx
@@ -50,6 +53,7 @@ GROUND = physx.GROUND
 GAP = "newton:contactGap"
 ARMATURE = "newton:armature"
 DAMPING = "newton:damping"
+CONTACT = {"mjc:solref": (0.002, 1.0), "mjc:solimp": (0.95, 0.99, 0.0002, 0.5, 2.0)}
 LIMIT = 170.0  # degrees, either way: far beyond a bend between two neighbouring segments
 ARMATURE_DT = 1e-3  # s: the timestep the armature is sized for, as in sim/mujoco_model.py
 ARMATURE_PERIOD = 0.3  # the same rule: a = k (dt / 0.3)²
@@ -109,6 +113,9 @@ def _tune(prim) -> None:
     """The Newton opinions of one prim, written at the current edit target."""
     if prim.HasAPI(UsdPhysics.CollisionAPI) and prim.GetPath() != GROUND:
         prim.CreateAttribute(GAP, _F.Float).Set(physx.CONTACT_OFFSET)
+        for name, value in CONTACT.items():
+            attribute = prim.CreateAttribute(name, _F.DoubleArray, False, Sdf.VariabilityUniform)
+            attribute.Set(Vt.DoubleArray(value))
     for axis in _free_rotations(prim):
         limit = UsdPhysics.LimitAPI.Apply(prim, axis)
         limit.CreateLowAttr(-LIMIT)
@@ -192,7 +199,7 @@ def check(path) -> list[str]:
         return [f"its only sublayer must be ./{main.name}"]
     problems = []
     base = Usd.Stage.Open(str(main))
-    if any(a.GetName().startswith("newton:") for p in base.Traverse() for a in p.GetAttributes()):
+    if any(a.GetName().startswith(("newton:", "mjc:")) for p in base.Traverse() for a in p.GetAttributes()):
         problems.append(f"{main.name} holds Newton data itself")
     stage = Usd.Stage.Open(str(path))
     base_paths = {p.GetPath() for p in Usd.PrimRange.AllPrims(base.GetPseudoRoot())}
@@ -211,6 +218,10 @@ def check(path) -> list[str]:
         gap = prim.GetAttribute(GAP).Get() if prim.HasAttribute(GAP) else None
         if collider != (gap is not None):
             problems.append(f"{prim.GetPath()}: collider and {GAP} do not go together")
+        for name, value in CONTACT.items():
+            given = prim.GetAttribute(name).Get() if prim.HasAttribute(name) else None
+            if (tuple(given) if given else None) != (value if collider else None):
+                problems.append(f"{prim.GetPath()}: collider and {name} do not go together")
         if _free_rotations(prim):
             problems.append(f"{prim.GetPath()}: a driven rotation without a limit")
         rule = joint_settings(prim) or (None, None)
