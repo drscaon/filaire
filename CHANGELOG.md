@@ -17,6 +17,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Documentation
 
+- The README names Isaac Lab and PhysX among the engines the files are run in, and links to how to use them in Isaac Lab.
 - docs/usage.md: cables for training a robot, with their speed by number of segments. docs/openusd.md: why the layers hold an armature and starting angles. docs/limits.md: what has been simulated in PhysX and in Newton with MuJoCo Warp, with which settings, and what has not.
 
 ## [0.12.0b2] - 2026-12-29 (beta)

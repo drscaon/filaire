@@ -148,7 +148,7 @@ stands, as on the [Primvaria engine matrix](https://primvaria.com/#engines):
 | Blender | **tested**: every preset dropped through the add-on (`filaire blender-test`) |
 | MuJoCo | **tested**: drop, cantilever sag, coil, insertion of every preset, screwing of the FC plug, latching of the LC, SC, RJ45, DisplayPort and SATA connectors, coupling of the ST and BNC plugs (`filaire sim-test`) |
 | PhysX, the engine of Isaac Sim | **tested** in the open-source PhysX SDK, on CPU: every preset dropped, eight held at one end, plugs pushed into their sockets, three latches pulled ([report](https://github.com/drscaon/primvaria/blob/main/docs/trials/physx-sdk-cpu.md)). Isaac Sim itself is not run yet ([Limits](https://github.com/drscaon/filaire/blob/main/docs/limits.md#limits)) |
-| Newton, the engine of Isaac Lab without Isaac Sim | **tested** on CPU with MuJoCo Warp: every preset dropped, eight held at one end, plugs pushed into their sockets; every layer opened in Newton in Primvaria's CI |
+| Isaac Lab, with Newton | **tested** on CPU, without Isaac Sim: a different cable in each environment, every preset ([how to](https://primvaria.com/isaaclab/)). In the same solver, eight cables held at one end and 27 plugs pushed into their sockets |
 
 ## Installation
 
@@ -249,7 +249,7 @@ The short version; the full list is in [Limits and roadmap](https://github.com/d
   [check a preset against a real cable](https://github.com/drscaon/filaire/blob/main/docs/physics.md#checking-a-preset-against-a-real-cable).
 - Connectors are simplified outlines: no moving latches, threads or contacts.
 - Cables are elastic with a straight rest shape: no plastic set.
-- Checked in MuJoCo and Blender; **not tested in Isaac Sim yet**.
+- Checked in MuJoCo, Isaac Lab, the open-source PhysX SDK and Blender; **Isaac Sim itself is not run yet**.
 
 ## Development
 
