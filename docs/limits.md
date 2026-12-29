@@ -62,6 +62,13 @@ Part of the [Filaire](../README.md) documentation.
   with MuJoCo Warp, at 1/1000 s, the 27 with no moving part go in held in line.
   Once in, 34 of 35 plugs stay in when pushed sideways (not SC, whose housing
   is a moving part).
+- **MuJoCo's own contacts are too soft for connectors.** Its default (`solref`
+  0.02 s) is for bodies of a kilogram: between a plug and its receptacle it
+  gives 0.4 mm under 2 N, and with 5 N an RJ9, M8, Micro-B, servo or balance
+  plug the wrong way round is pressed through its lead-in. Give the connectors'
+  geoms `solref="0.002 1"` and `solimp="0.95 0.99 0.0002"`, the `mjc:solref` and
+  `mjc:solimp` of the Newton layer: every plug the wrong way round is then
+  stopped in its first 0.6 mm, or where its key begins (CEE 7/7, BNC).
 - **Moving parts at work: MuJoCo, and the latches in PhysX.** Pushed in and
   pulled by that hand, the RJ45, SATA, DisplayPort and LC latches snap in and
   hold the pull they are given for (89, 20, 49 and 20 N) in the PhysX SDK, from

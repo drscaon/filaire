@@ -41,6 +41,7 @@ import numpy as np
 from pxr import Usd
 
 from .. import dp, lc, rj45, sata
+from ..newton import CONTACT
 from .mujoco_model import add_hulls, cable_model, chain_model, coarsen
 from .usd_reader import cable_paths, end_options, read_cable, read_sockets
 
@@ -181,6 +182,18 @@ def stiffness_check(cable) -> dict:
 # -------------------------------------------------------------- insertion
 
 
+def _pushing(contact: dict = CONTACT):
+    """A scene without gravity to push a plug in, its contacts as hard as the file's Newton layer says.
+    MuJoCo's own are for bodies of a kilogram: they give half a millimetre under 5 N, and a plug the
+    wrong way round is pressed through its lead-in."""
+    spec = mujoco.MjSpec()
+    spec.option.timestep = 1e-4
+    spec.option.gravity = [0, 0, 0]
+    spec.default.geom.solref = list(contact["mjc:solref"])
+    spec.default.geom.solimp = list(contact["mjc:solimp"])
+    return spec
+
+
 def _pusher(spec, joint: str, stiffness: float, damping: float, force: float) -> None:
     """A position drive on a sliding joint, of at most `force` N."""
     act = spec.add_actuator(name="push", target=joint, trntype=mujoco.mjtTrn.mjTRN_JOINT)
@@ -208,9 +221,7 @@ def _push(model, data, joint: str, depth: float, seconds: float) -> float:
 
 def insertion_check(plug, receptacle_hulls, depth: float, angle_deg: float, seconds: float = 1.0) -> dict:
     """Push a plug along its axis into a receptacle; both in the mate frame (origins coincide when in)."""
-    spec = mujoco.MjSpec()
-    spec.option.timestep = 1e-4
-    spec.option.gravity = [0, 0, 0]
+    spec = _pushing()
     add_hulls(spec, spec.worldbody, receptacle_hulls, "rec", 0.3, (0.8, 0.8, 0.8, 1))
     a = math.radians(angle_deg)
     b = spec.worldbody.add_body(name="plug", pos=[0, 0, 0], quat=[math.cos(a / 2), 0, 0, math.sin(a / 2)])
@@ -241,9 +252,7 @@ def off_line_check(plug, receptacle_hulls, depth: float, side_deg: float, second
     """The push of insertion_check with the plug off its line: a hand holds it OFF_LINE to the side
     `side_deg`, its tip leaning further that way, and turned by as much about its axis. The hand
     gives on springs; without lead-ins the plug stops on the receptacle's face."""
-    spec = mujoco.MjSpec()
-    spec.option.timestep = 1e-4
-    spec.option.gravity = [0, 0, 0]
+    spec = _pushing()
     add_hulls(spec, spec.worldbody, receptacle_hulls, "rec", 0.3, (0.8, 0.8, 0.8, 1))
     away, askew = OFF_LINE[0], math.radians(OFF_LINE[1])
     a = math.radians(side_deg)
