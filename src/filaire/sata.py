@@ -45,6 +45,10 @@ BLADE = (3.9 * MM, -1.0 * MM, 0.0)  # the tongue's blade: half width, from y, to
 FOOT = (3.9 * MM, 4.6 * MM, 1.4 * MM)  # the L-shaped key at +X: from x, to x, up to y
 TONGUE_Z = 0.8 * MM  # the tongue's tip, from the device connector's face
 C = 0.1 * MM  # clearance of the housing's cavity around the tongue
+# how much deeper than the tongue the cavity is: the connector goes that far past its latched place.
+# Pressed down, the shoulders clear the cover's edge after 0.19 mm: with 0.2 mm they had 0.01 mm to
+# spring up in, which MuJoCo's soft contacts gave them and PhysX's did not every time.
+CAVITY = 0.4 * MM
 HINGE = (HH, 6.0 * MM)  # the latch's root on the housing's top: y, z
 REST = 0.12  # rad: the latch's rest angle, its tail up from the housing's top
 LEVER = (6.0 * MM, 0.3 * MM, 9.0 * MM)  # plate: width, thickness, length back from the root
@@ -125,21 +129,24 @@ def _mesh_of(points: np.ndarray) -> TriMesh:
 
 def _housing_pieces() -> list[TriMesh]:
     """The housing in convex boxes: around the tongue's cavity at the front, solid behind."""
-    z0, z1 = TONGUE_Z - 0.2 * MM, FRONT
+    z0, z1 = TONGUE_Z - CAVITY, FRONT
     bx, by0, by1 = BLADE[0] + C, BLADE[1] - C, BLADE[2] + C
     fx0, fx1, fy1 = FOOT[0] - C, FOOT[1] + C, FOOT[2] + C
     pw, pd, pz0 = POCKET
+    # the outside in pieces as long as the housing: where two pieces meet, a step of the rounding's size
+    # caught the device connector's mouth
     return [
-        box(-HW, HW, -HH, by0, z0, z1),  # under the blade
-        box(-HW, fx0, by1, HH - pd, z0, z1),  # over the blade, under the pocket's floor
-        box(fx0, fx1, fy1, HH, z0, z1),  # over the foot
-        box(fx1, HW, by0, HH, z0, z1),  # the side beyond the foot
-        box(-HW, -bx, by0, by1, z0, z1),  # the side beyond the blade's other end
-        box(-HW, HW, -HH, HH - pd, BACK, z0),  # solid behind the cavity, under the pocket's floor
+        box(-HW, HW, -HH, by0, BACK, z1),  # under the blade
+        box(-HW, fx0, by1, HH - pd, BACK, z1),  # over the blade, under the pocket's floor
+        box(fx0, fx1, fy1, HH, BACK, z1),  # over the foot
+        box(fx1, HW, by0, HH, BACK, z1),  # the side beyond the foot
+        box(-HW, -bx, by0, by1, BACK, z1),  # the side beyond the blade's other end
+        # solid behind the cavity
+        box(-bx, fx0, by0, by1, BACK, z0),
+        box(fx0, fx1, by0, fy1, BACK, z0),
         # the top around the pocket the latch's tail is pressed into
         box(-HW, -pw, HH - pd, HH, BACK, z1),
         box(pw, fx0, HH - pd, HH, BACK, z1),
-        box(fx0, HW, HH - pd, HH, BACK, z0),
         box(-pw, pw, HH - pd, HH, BACK, pz0),
         box(-pw, pw, HH - pd, HH, HINGE[1], z1),
     ]
