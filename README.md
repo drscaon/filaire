@@ -147,7 +147,7 @@ stands, as on the [Primvaria engine matrix](https://primvaria.com/#engines):
 | OpenUSD validators (`usdchecker`) | **tested**: every preset, with and without physics, in CI |
 | Blender | **tested**: every preset dropped through the add-on (`filaire blender-test`) |
 | MuJoCo | **tested**: drop, cantilever sag, coil, insertion of every preset, screwing of the FC plug, latching of the LC, SC, RJ45, DisplayPort and SATA connectors, coupling of the ST and BNC plugs (`filaire sim-test`) |
-| PhysX, the engine of Isaac Sim | **tested** in the open-source PhysX SDK, on CPU: every preset dropped, eight held at one end, plugs pushed into their sockets, three latches pulled ([report](https://github.com/drscaon/primvaria/blob/main/docs/trials/physx-sdk-cpu.md)). Isaac Sim itself is not run yet ([Limits](https://github.com/drscaon/filaire/blob/main/docs/limits.md#limits)) |
+| PhysX, the engine of Isaac Sim | **tested** in the open-source PhysX SDK, on CPU: every preset dropped, eight held at one end, plugs pushed into their sockets, four latches pulled ([report](https://github.com/drscaon/primvaria/blob/main/docs/trials/physx-sdk-cpu.md)). Isaac Sim itself is not run yet ([Limits](https://github.com/drscaon/filaire/blob/main/docs/limits.md#limits)) |
 | Isaac Lab, with Newton | **tested** on CPU, without Isaac Sim: a different cable in each environment, every preset ([how to](https://primvaria.com/isaaclab/)). In the same solver, eight cables held at one end and 27 plugs pushed into their sockets |
 
 ## Installation

@@ -51,18 +51,21 @@ Part of the [Filaire](../README.md) documentation.
   shell is solid.
   In Blender, a fixed receptacle's latch arm is anchored to one of the
   receptacle's passive colliders.
-- **Insertion in PhysX and Newton needs small steps.** Pushed in at 2 cm/s with
-  at most 5 N, the 27 plugs that need no moving part enter their sockets the
-  right way round, and stay out the wrong way, at steps of 1/1000 s: in the
-  open-source PhysX SDK and in Newton 1.9 with MuJoCo Warp. In PhysX, 25 do at
-  1/500 s and 17 at 1/240 s; the others stop half way. In Isaac Lab, raise
-  `num_substeps`. Once in, 34 of 35 plugs stay in when pushed sideways at 1/120 s
-  (not SC, whose housing is a moving part).
-- **Moving parts at work: MuJoCo, and three latches in PhysX.** The RJ45, SATA
-  and DisplayPort latches hold their rated pull in the PhysX SDK (89, 20 and
-  49 N, at 1/1000 s). The LC latch does not latch there yet, and the nuts,
-  sleeves and ferrules are checked in MuJoCo only. In Newton no moving part has
-  been run: a gap in the checks, not a known limit of the files or of Newton.
+- **No lead-in at a receptacle's mouth.** Pushed in at 2 cm/s with at most 5 N
+  by a hand that yields as a robot arm does, the 27 plugs that need no moving
+  part enter their sockets the right way round, and stay out the wrong way: in
+  the open-source PhysX SDK at steps from 1/60 to 1/1000 s, in Newton 1.9 with
+  MuJoCo Warp at 1/1000 s. They are held in line for that. Up to 0.05 mm and half
+  a degree off, one push of six stops at the mouth in PhysX: USB-C, D-sub, HDMI,
+  the DC barrels and the 3.5 mm jack, whose real parts have chamfers. Once in, 34
+  of 35 plugs stay in when pushed sideways (not SC, whose housing is a moving
+  part).
+- **Moving parts at work: MuJoCo, and the latches in PhysX.** Pushed in and
+  pulled by that hand, the RJ45, SATA, DisplayPort and LC latches snap in and
+  hold the pull they are given for (89, 20, 49 and 20 N) in the PhysX SDK, from
+  steps of 1/120 s. The nuts, sleeves and ferrules of FC, ST, SC and BNC are
+  checked in MuJoCo only. In Newton no moving part has been run: a gap in the
+  checks, not a known limit of the files or of Newton.
 - **Bending stiffness in Newton depends on its iterations.** Newton reads
   every preset (mass as the pack), but under XPBD a cable's sag depends on the
   solver's iteration count: a USB-C sample held flat at one end drops 13.4,

@@ -425,7 +425,7 @@ Part of the [Filaire](../README.md) documentation.
 | `lc.SPRING_FORCE.max` | 6 | N | 5 to 6 | [lc_interface](#lc_interface) |
 | `lc.FERRULE_RADIUS` | 1.249 | mm (Ø) | 1.248 to 1.25 | [lc_interface](#lc_interface) |
 | `lc.SPRING_RATE` | 5 | N/mm |  | [lc_latch](#lc_latch) |
-| `lc.FERRULE_TRAVEL` | 1.5 | mm |  | [lc_latch](#lc_latch) |
+| `lc.FERRULE_TRAVEL` | 2 | mm |  | [lc_latch](#lc_latch) |
 | `lc.LATCH_RATE` | 0.02 | N m/rad |  | [lc_latch](#lc_latch) |
 | `sc.SPRING_FORCE.min` | 7.8 | N | 7.8 to 11.8 | [sc_interface](#sc_interface) |
 | `sc.SPRING_FORCE.max` | 11.8 | N | 7.8 to 11.8 | [sc_interface](#sc_interface) |
