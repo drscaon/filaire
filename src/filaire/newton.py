@@ -7,6 +7,9 @@ the main file and which adds, as `over`s:
 * every collider but the shared ground: `newton:contactGap`, the distance from which contacts are
   generated, the same as the PhysX layer's contact offset. Newton's own default, 0.1 m, is meant
   for robots and floods its contact buffer with links this small;
+* the same colliders: `mjc:solref` and `mjc:solimp`, how hard a contact is to Newton's MuJoCo solver,
+  the default of Isaac Lab: a time constant of 2 ms, which the solver raises to two of its steps, as in
+  sim/mujoco_model.py. With MuJoCo's own 20 ms a cable at rest sinks into the floor at any step;
 * every joint between two segments: a limit of ±LIMIT degrees on each rotation (twist and both
   bendings). The file leaves these axes free, which UsdPhysics reads as free; Newton 1.8 gives a
   generic joint a degree of freedom only on an axis with a limit, and would make the cable rigid.
@@ -17,7 +20,13 @@ the main file and which adds, as `over`s:
   (sim/mujoco_model.py). A segment's own inertia (about 1e-10 kg m² for a USB-C cable) is so
   small that Newton's XPBD solver cannot hold a drive against it: without the armature a
   USB-C sample held flat at one end drops about 8 times more than beam theory. XPBD has no
-  joint armature, so it is written as inertia; the mass is the file's.
+  joint armature, so it is written as inertia; the mass is the file's;
+* every joint between two segments, and every sprung joint of a connector (a latch, a ferrule):
+  `NewtonJointAPI` with an armature and the damping that goes with it, for Newton's solvers that
+  move joints by their angles (MuJoCo Warp, the default of Isaac Lab). Without them a cable blows
+  up at the steps robots are simulated with (articulation.py);
+* every joint between two segments: `PhysicsJointStateAPI`, its angle in the pose the file gives.
+  Without it a slack or coiled cable starts straight in those solvers.
 
 Open the layer instead of the file to get both. Engines other than Newton ignore it.
 
@@ -33,18 +42,24 @@ import math
 import sys
 from pathlib import Path
 
-from pxr import Sdf, Usd, UsdGeom, UsdPhysics
+import numpy as np
+from pxr import Sdf, Usd, UsdGeom, UsdPhysics, Vt
+from scipy.spatial.transform import Rotation
 
-from . import physx
+from . import articulation, physx
 
 SUFFIX = "_newton"
 GROUND = physx.GROUND
 GAP = "newton:contactGap"
+ARMATURE = "newton:armature"
+DAMPING = "newton:damping"
+CONTACT = {"mjc:solref": (0.002, 1.0), "mjc:solimp": (0.95, 0.99, 0.0002, 0.5, 2.0)}
 LIMIT = 170.0  # degrees, either way: far beyond a bend between two neighbouring segments
 ARMATURE_DT = 1e-3  # s: the timestep the armature is sized for, as in sim/mujoco_model.py
 ARMATURE_PERIOD = 0.3  # the same rule: a = k (dt / 0.3)²
+FLAT_PERIOD = 1.0  # as articulation.PERIOD, for the stiff axis of a flat cable (joint_settings)
 DEG = math.pi / 180
-ROTATIONS = ("rotX", "rotY", "rotZ")
+ROTATIONS = articulation.ROTATIONS
 _F = Sdf.ValueTypeNames
 
 
@@ -63,14 +78,52 @@ def _free_rotations(prim) -> list[str]:
     ]
 
 
+def to_rotation(angles) -> Rotation:
+    """Newton's angles of a joint free about three axes (degrees): turns about x, then y, then z."""
+    return Rotation.from_euler("XYZ", np.asarray(angles, float), degrees=True)
+
+
+def joint_settings(prim) -> tuple[float, float] | None:
+    """(armature, damping) of a sprung joint, None for another prim: the armature of articulation.py,
+    and what the file's damping lacks to be critical for it, as in sim/mujoco_model.py (else the
+    joint rings at the armature's slow period). In the units Newton reads: kg m² and N m s per
+    degree, or kg and N s/m for a joint that slides.
+
+    Newton gives a joint one armature and one damping for all its rotations. A flat cable is up to
+    200 times stiffer edgewise than flatwise: with the armature of the stiff axis it would hardly
+    move about the soft one, so the stiff axis may turn by FLAT_PERIOD per step, which the solver
+    still holds, and the damping is the soft axis's."""
+    if prim.GetTypeName() == "PhysicsJoint":
+        axes = [a for a in ROTATIONS if prim.HasAPI(UsdPhysics.DriveAPI, a)]
+    else:
+        axes = [a for a in ("angular", "linear") if prim.HasAPI(UsdPhysics.DriveAPI, a)]
+    drives = [UsdPhysics.DriveAPI(prim, a) for a in axes]
+    unit = 1.0 if axes == ["linear"] else DEG  # a drive about an axis is per degree
+    springs = sorted(
+        ((d.GetStiffnessAttr().Get() or 0.0) / unit, (d.GetDampingAttr().Get() or 0.0) / unit) for d in drives
+    )
+    if not springs or springs[0][0] <= 0:
+        return None
+    (soft, damping), stiff = springs[0], springs[-1][0]
+    a = articulation.armature(max(soft, (articulation.PERIOD / FLAT_PERIOD) ** 2 * stiff))
+    return a, max(0.0, 2 * math.sqrt(soft * a) - damping) * unit
+
+
 def _tune(prim) -> None:
     """The Newton opinions of one prim, written at the current edit target."""
     if prim.HasAPI(UsdPhysics.CollisionAPI) and prim.GetPath() != GROUND:
         prim.CreateAttribute(GAP, _F.Float).Set(physx.CONTACT_OFFSET)
+        for name, value in CONTACT.items():
+            attribute = prim.CreateAttribute(name, _F.DoubleArray, False, Sdf.VariabilityUniform)
+            attribute.Set(Vt.DoubleArray(value))
     for axis in _free_rotations(prim):
         limit = UsdPhysics.LimitAPI.Apply(prim, axis)
         limit.CreateLowAttr(-LIMIT)
         limit.CreateHighAttr(LIMIT)
+    if settings := joint_settings(prim):
+        prim.AddAppliedSchema("NewtonJointAPI")
+        for name, value in zip((ARMATURE, DAMPING), settings, strict=True):
+            prim.CreateAttribute(name, _F.Float).Set(value)
 
 
 def armatures(stage) -> dict:
@@ -116,6 +169,10 @@ def write_overlay(usd) -> Path:
         mass = UsdPhysics.MassAPI(stage.GetPrimAtPath(path))
         inertia = mass.GetDiagonalInertiaAttr().Get()
         mass.GetDiagonalInertiaAttr().Set(type(inertia)(*(float(v) + a for v in inertia)))
+    cache = UsdGeom.XformCache()
+    for joint in articulation.cable_joints(base):  # outside every variant too
+        turn = articulation.joint_rotation(joint, cache)
+        articulation.write_state(stage.GetPrimAtPath(joint.GetPath()), turn.as_euler("XYZ", degrees=True))
     session = stage.GetSessionLayer()
     for holder in holders:  # what a variant brings: written inside that variant
         sets = holder.GetVariantSets()
@@ -142,7 +199,7 @@ def check(path) -> list[str]:
         return [f"its only sublayer must be ./{main.name}"]
     problems = []
     base = Usd.Stage.Open(str(main))
-    if any(a.GetName().startswith("newton:") for p in base.Traverse() for a in p.GetAttributes()):
+    if any(a.GetName().startswith(("newton:", "mjc:")) for p in base.Traverse() for a in p.GetAttributes()):
         problems.append(f"{main.name} holds Newton data itself")
     stage = Usd.Stage.Open(str(path))
     base_paths = {p.GetPath() for p in Usd.PrimRange.AllPrims(base.GetPseudoRoot())}
@@ -161,8 +218,17 @@ def check(path) -> list[str]:
         gap = prim.GetAttribute(GAP).Get() if prim.HasAttribute(GAP) else None
         if collider != (gap is not None):
             problems.append(f"{prim.GetPath()}: collider and {GAP} do not go together")
+        for name, value in CONTACT.items():
+            given = prim.GetAttribute(name).Get() if prim.HasAttribute(name) else None
+            if (tuple(given) if given else None) != (value if collider else None):
+                problems.append(f"{prim.GetPath()}: collider and {name} do not go together")
         if _free_rotations(prim):
             problems.append(f"{prim.GetPath()}: a driven rotation without a limit")
+        rule = joint_settings(prim) or (None, None)
+        for name, value in zip((ARMATURE, DAMPING), rule, strict=True):
+            given = prim.GetAttribute(name).Get() if prim.HasAttribute(name) else None
+            if (given is None) != (value is None) or (value and abs(given - value) > 1e-5 * value):
+                problems.append(f"{prim.GetPath()}: {name} is {given}, not the rule's {value}")
         for axis in ROTATIONS:
             if prim.IsA(UsdPhysics.Joint) and prim.HasAPI(UsdPhysics.LimitAPI, axis):
                 lim = UsdPhysics.LimitAPI(prim, axis)
@@ -173,6 +239,8 @@ def check(path) -> list[str]:
                     and prim.HasAPI(UsdPhysics.DriveAPI, axis)
                 ):
                     problems.append(f"{prim.GetPath()}: {axis} limited to [{low}, {high}] degrees")
+    if wrong := articulation.off_pose(stage, base, to_rotation):
+        problems.append(wrong)
     return problems
 
 

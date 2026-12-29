@@ -7,14 +7,22 @@ as `over`s, the PhysX schemas and attributes:
 
 * every rigid body: `PhysxRigidBodyAPI` with the solver iteration counts light links need
   and a cap on the depenetration velocity;
-* every collider but the shared ground: `PhysxCollisionAPI` with the contact and rest offsets.
+* every collider but the shared ground: `PhysxCollisionAPI` with the contact and rest offsets;
+* every convex hull (the connectors): its points in millimetres under a scale of 0.001, at most 64 of
+  them, without which PhysX changes the shape of small parts by up to 0.7 mm (hulls.py says why);
+* every cable, which is an articulation: `PhysxArticulationAPI` with the same iteration counts
+  (PhysX solves an articulation with its own, not with its links');
+* every joint between two segments: `PhysxJointAxisAPI` with an armature on each rotation, and
+  `PhysicsJointStateAPI` with its angle in the pose the file gives (articulation.py says why).
+  Without the first a cable blows up at the steps robots are simulated with; without the second
+  a slack or coiled cable starts straight. The sprung parts of a connector get an armature too.
 
 Open the layer instead of the file to get both (Isaac Sim: File > Open). Opinions on what
 lives inside a variant are written inside the same variant, so they follow the selection.
 
     python -m filaire.physx output/usb_c            # check the layers of a pack
 
-Not simulated here: PhysX needs Isaac Sim and an NVIDIA RTX GPU. The check is structural.
+The check here is structural.
 """
 
 from __future__ import annotations
@@ -23,7 +31,11 @@ import argparse
 import sys
 from pathlib import Path
 
+import numpy as np
 from pxr import Sdf, Usd, UsdGeom, UsdPhysics
+from scipy.spatial.transform import Rotation
+
+from . import articulation, hulls
 
 SUFFIX = "_physx"
 GROUND = "/World/Ground"  # the shared ground carries no engine data (ground.py)
@@ -43,6 +55,11 @@ def is_overlay(path: Path) -> bool:
     return Path(path).stem.endswith(SUFFIX)
 
 
+def to_rotation(angles) -> Rotation:
+    """PhysX's angles of a joint free about three axes (degrees): a rotation vector."""
+    return Rotation.from_rotvec(np.asarray(angles, float), degrees=True)
+
+
 def _tune(prim) -> None:
     """The PhysX opinions of one prim, written at the current edit target."""
     if prim.HasAPI(UsdPhysics.RigidBodyAPI):
@@ -57,6 +74,19 @@ def _tune(prim) -> None:
         prim.AddAppliedSchema("PhysxCollisionAPI")
         prim.CreateAttribute("physxCollision:contactOffset", _F.Float).Set(CONTACT_OFFSET)
         prim.CreateAttribute("physxCollision:restOffset", _F.Float).Set(REST_OFFSET)
+        if hulls.is_hull(prim):
+            hulls.write(prim)
+    if prim.HasAPI(UsdPhysics.ArticulationRootAPI):
+        prim.AddAppliedSchema("PhysxArticulationAPI")
+        prim.CreateAttribute("physxArticulation:solverPositionIterationCount", _F.Int).Set(
+            POSITION_ITERATIONS
+        )
+        prim.CreateAttribute("physxArticulation:solverVelocityIterationCount", _F.Int).Set(
+            VELOCITY_ITERATIONS
+        )
+    for axis, k in (articulation.stiffnesses(prim) | articulation.springs(prim)).items():
+        prim.AddAppliedSchema(f"PhysxJointAxisAPI:{axis}")
+        prim.CreateAttribute(f"physxJointAxis:{axis}:armature", _F.Float).Set(articulation.armature(k))
 
 
 def _in_variant(prim, selection: str = "") -> bool:
@@ -86,6 +116,10 @@ def write_overlay(usd) -> Path:
             holders.append(prim)
         if not _in_variant(prim):
             _tune(prim)
+    cache = UsdGeom.XformCache()
+    for joint in articulation.cable_joints(base):  # segments: outside every variant
+        angles = articulation.joint_rotation(joint, cache).as_rotvec(degrees=True)
+        articulation.write_state(stage.GetPrimAtPath(joint.GetPath()), angles)
     # what a variant brings: written inside that variant, one selection at a time (the
     # selections are tried in the session layer, which is not saved)
     session = stage.GetSessionLayer()
@@ -174,6 +208,18 @@ def check(path) -> list[str]:
                 problems.append(
                     f"[{label}] {prim.GetPath()}: collider and PhysxCollisionAPI do not go together"
                 )
+            if prim.HasAPI(UsdPhysics.ArticulationRootAPI) != ("PhysxArticulationAPI" in schemas):
+                problems.append(
+                    f"[{label}] {prim.GetPath()}: articulation and PhysxArticulationAPI do not go together"
+                )
+            for axis, k in (articulation.stiffnesses(prim) | articulation.springs(prim)).items():
+                a = prim.GetAttribute(f"physxJointAxis:{axis}:armature").Get()
+                if a is None or f"PhysxJointAxisAPI:{axis}" not in schemas:
+                    problems.append(f"[{label}] {prim.GetPath()}: no armature on {axis}")
+                elif abs(a - articulation.armature(k)) > 1e-5 * articulation.armature(k):
+                    problems.append(f"[{label}] {prim.GetPath()}: the armature on {axis} is not the rule's")
+            if hulls.is_hull(prim) and hulls.problem(prim):
+                problems.append(f"[{label}] {prim.GetPath()}: {hulls.problem(prim)}")
             if "PhysxCollisionAPI" in schemas:
                 off = prim.GetAttribute("physxCollision:contactOffset").Get()
                 rest = prim.GetAttribute("physxCollision:restOffset").Get()
@@ -182,6 +228,8 @@ def check(path) -> list[str]:
                         f"[{label}] {prim.GetPath()}: contact offset must be above the rest offset"
                     )
     session.Clear()
+    if wrong := articulation.off_pose(stage, base, to_rotation):
+        problems.append(wrong)
     return problems
 
 
