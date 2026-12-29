@@ -20,7 +20,7 @@ Cable stage (Z up, metres, kilograms), `/World` the default prim:
             /Collision/hull_00 …      convex parts (MeshCollisionAPI convexHull, purpose guide)
             /MateFrame                origin on the mating plane, +Z = insertion direction
           /Attach                     PhysicsFixedJoint to the end segment
-      /Ground                         the shared ground: a 2 cm box, its top face at z = 0
+      /Ground                         the shared ground: a box, its top face at z = 0
       /GroundMaterial                 its physics material
 
 One visual mesh per rigid body, as in Quincaillerie: every DCC imports one
