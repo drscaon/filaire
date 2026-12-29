@@ -6,6 +6,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.12.0b2] - 2026-12-29 (beta)
+
 ### Documentation
 
 - docs/physics.md compares a coiled cord's rod with the coil itself, simulated turn by turn (`scripts/coil_model.py`; a short coil in the tests): bending and twist agree within 1 % while the turns are apart, the stretch within 4 % up to twice the length. docs/limits.md says what the rod leaves out: turns that catch, the extra bending stiffness while they touch, and the stretch at three times the length and beyond. The files do not change.
