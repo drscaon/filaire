@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "filaire"
-version = "0.12.0b2"
+version = "1.0.0"
 description = "Standard cable assets generator for Physical AI: cables of standard types (power, USB, Ethernet, HDMI, audio, industrial, coaxial BNC, robot and drone leads, ribbon, coiled) with male and female connectors, cut or stripped ends, exported to OpenUSD as UsdPhysics rigid-segment chains and checked in MuJoCo and Blender."
 readme = "README.md"
 license = "MIT"
@@ -13,7 +13,7 @@ requires-python = ">=3.11"
 authors = [{ name = "Daniel Régis Sarmento Caon" }]
 keywords = ["cable", "connector", "coaxial", "bnc", "simulation", "openusd", "mujoco", "procedural", "robotics", "physical-ai", "synthetic-data", "robot-learning", "primvaria"]
 classifiers = [
-    "Development Status :: 4 - Beta",
+    "Development Status :: 5 - Production/Stable",
     "Intended Audience :: Science/Research",
     "Programming Language :: Python :: 3",
     "Programming Language :: Python :: 3.11",
@@ -28,7 +28,7 @@ dependencies = [
     "scipy>=1.10",
     "shapely>=2.1",
     "usd-core>=26.5",  # the OpenUSD validators load from 26.5 on (see README)
-    "primvaria-contract>=0.6.0b1",  # the contract code shared by the four generators
+    "primvaria-contract>=1.0.0,<2",  # the contract code shared by the four generators: contract 1
 ]
 
 [project.optional-dependencies]

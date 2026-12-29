@@ -75,5 +75,40 @@
     "2"
    ]
   }
- ]
+ ],
+ "every": {
+  "args": ["generate", "--preset", "{name}", "--count", "2", "--length", "0.5", "--seed", "7"],
+  "names": [
+   "audio_jack",
+   "balance_lead",
+   "battery_lead",
+   "bnc_coax",
+   "can_bus",
+   "coiled_handset",
+   "da15",
+   "db25",
+   "dc_barrel",
+   "displayport",
+   "ethernet",
+   "fiber_fc",
+   "fiber_lc",
+   "fiber_sc",
+   "fiber_st",
+   "hdmi",
+   "jumper_wire",
+   "m12_sensor",
+   "m8_sensor",
+   "power_c13",
+   "power_c7",
+   "ribbon_idc",
+   "sata_data",
+   "servo_lead",
+   "speaker_wire",
+   "usb_a_to_c",
+   "usb_c",
+   "usb_micro",
+   "vga",
+   "xlr_mic"
+  ]
+ }
 }

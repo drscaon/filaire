@@ -3,8 +3,8 @@ name: CI
 # Two levels. On a commit (push to main, pull request): the fast tests (pytest -m "not
 # slow") on Ubuntu and Python 3.12, and the engine checks on a sample of the presets
 # (.github/ci_presets.py). Before a release (release.yml calls this workflow with
-# full: true) and with the "Run workflow" button: every test on Linux, Windows and macOS
-# and on every Python, the oldest OpenUSD, and the engine checks on every preset.
+# full: true) and with the "Run workflow" button: every test on Linux and Windows
+# and on every Python (on macOS too for a tag vX.0.0), the oldest packages, and the engine checks on every preset.
 on:
   push:
     branches: [main]

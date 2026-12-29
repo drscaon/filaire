@@ -1,4 +1,4 @@
-"""The Primvaria OpenUSD contract, version 0, bound to this generator.
+"""The Primvaria OpenUSD contract, version 1, bound to this generator.
 
 The code is in primvaria-contract (``primvaria_contract.contract``), shared by the four
 generators of the suite; the contract itself is

@@ -173,7 +173,7 @@ python -m filaire.conformance output/usb_c
 Filaire is part of [Primvaria](https://primvaria.com) and follows its
 [mission](https://github.com/drscaon/primvaria/blob/main/MISSION.md) and its
 [OpenUSD contract](https://github.com/drscaon/primvaria/blob/main/docs/contract.md),
-version 0, which the four generators share. Every cable and every socket is an asset any tool can find without knowing Filaire: a model of kind
+version 1, which the four generators share. Every cable and every socket is an asset any tool can find without knowing Filaire: a model of kind
 `component` with `assetInfo` (name, identifier, version) and the attributes
 `primvaria:contract`, `primvaria:generator`, `primvaria:version`,
 `primvaria:preset` and `primvaria:seed`; `/World` is an `assembly`, `/World/Cables` and `/World/Sockets` are groups; a socket's preset is its connector family, and its seed is the scene's when its opening is drawn, else 0. The command above checks
