@@ -147,8 +147,8 @@ stands, as on the [Primvaria engine matrix](https://primvaria.com/#engines):
 | OpenUSD validators (`usdchecker`) | **tested**: every preset, with and without physics, in CI |
 | Blender | **tested**: every preset dropped through the add-on (`filaire blender-test`) |
 | MuJoCo | **tested**: drop, cantilever sag, coil, insertion of every preset, screwing of the FC plug, latching of the LC, SC, RJ45, DisplayPort and SATA connectors, coupling of the ST and BNC plugs (`filaire sim-test`) |
-| PhysX (Omniverse, Isaac Sim) | every preset dropped and eight held at one end in the open-source PhysX SDK on CPU, with the PhysX layer; Isaac Sim itself not tested yet ([Limits](https://github.com/drscaon/filaire/blob/main/docs/limits.md#limits)) |
-| Newton (Isaac Lab) | the same with MuJoCo Warp on CPU, with the Newton layer; every layer opened in Newton in Primvaria's CI |
+| PhysX, the engine of Isaac Sim | **tested** in the open-source PhysX SDK, on CPU: every preset dropped, eight held at one end, plugs pushed into their sockets, three latches pulled ([report](https://github.com/drscaon/primvaria/blob/main/docs/trials/physx-sdk-cpu.md)). Isaac Sim itself is not run yet ([Limits](https://github.com/drscaon/filaire/blob/main/docs/limits.md#limits)) |
+| Newton, the engine of Isaac Lab without Isaac Sim | **tested** on CPU with MuJoCo Warp: every preset dropped, eight held at one end, plugs pushed into their sockets; every layer opened in Newton in Primvaria's CI |
 
 ## Installation
 

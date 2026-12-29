@@ -80,9 +80,11 @@ file as a layer over it, `filaire_<preset>_physx.usda` and
 |---|---|---|
 | every rigid body | `PhysxRigidBodyAPI` | 32 position and 4 velocity solver iterations (light links on stiff joints need many), depenetration velocity capped at 1 m/s, no CCD |
 | every collider but the ground | `PhysxCollisionAPI` | contact offset 0.5 mm, rest offset 0 |
+| every convex hull (the connectors) | its points in millimetres under a scale of 0.001, at most 64 of its vertices | the same shape in the world (see [Hulls in millimetres](#hulls-in-millimetres)) |
 | every cable, an articulation | `PhysxArticulationAPI` | the same iteration counts: PhysX solves an articulation with its own, not with its links' |
 | every joint between two segments, on `rotX`, `rotY` and `rotZ` | `PhysxJointAxisAPI` | an armature, k (dt / 0.3)² for the axis's stiffness k at dt = 1/120 s (see [Armature and starting angles](#armature-and-starting-angles)) |
 | | `PhysicsJointStateAPI` | the joint's angle in the pose the file gives, as PhysX reads it: a rotation vector |
+| every sprung joint of a connector | `PhysxJointAxisAPI` | an armature by the same rule: a latch weighs milligrams |
 
 The layer has the file as its only sublayer and holds `over`s only, so
 opening it (Isaac Sim: File > Open) gives the file with these settings, and
@@ -91,6 +93,17 @@ connector are written inside the variant that brings it, so they follow the
 end you select. `python -m filaire.physx <folder>` checks the layers of a
 pack; the OpenUSD validators run on them in CI. What has been simulated with
 it, and what has not, is in [Limits](limits.md#limits).
+
+### Hulls in millimetres
+
+PhysX computes a convex hull from a mesh's own points and puts the mesh's scale
+on it afterwards. A point that stands out of the hull by less than 0.0007 of
+its unit is dropped, and a thinner wall is thickened: 0.7 mm in metres, more
+than the play of a plug in its socket. A hull of more than 64 vertices is replaced by
+a shape around it. In the open-source PhysX SDK 5 of the 27 plugs that are
+simply pushed in entered their sockets before; with the points in millimetres
+all 27 do, and the ones turned the wrong way stay out. The file itself stays in
+metres. `src/filaire/hulls.py` has the details.
 
 ### Armature and starting angles
 
@@ -125,6 +138,7 @@ it, built the same way: `filaire_<preset>_newton.usda` and
 | On | What | Value |
 |---|---|---|
 | every collider but the ground | `newton:contactGap`, the distance from which contacts are generated | 0.5 mm, the PhysX layer's contact offset. Newton's own default, 0.1 m, is meant for robots |
+| the same colliders | `mjc:solref`, `mjc:solimp`, how hard a contact is to Newton's MuJoCo solver, the one Isaac Lab uses | 2 ms (the solver takes at least two of its steps), as in Filaire's own MuJoCo model, and 0.95 to 0.99. With MuJoCo's own 20 ms a part at rest sinks into the floor whatever the step |
 | every joint between two segments | `PhysicsLimitAPI` on `rotX`, `rotY`, `rotZ` | ±170°. The file leaves these rotations free, which is what UsdPhysics means by an axis with no limit; Newton (1.8 and 1.9) gives a generic joint a degree of freedom only on an axis with a limit, and would make the cable rigid. Two neighbouring segments never turn that far, so the limit is never reached |
 | every segment | its `PhysicsMassAPI` diagonal inertia, plus an armature | the armature Filaire's MuJoCo model gives the joints around it, k (dt / 0.3)² for the stiffest drive k, at dt = 1 ms; the mass stays the file's. A thin segment's own inertia (about 1e-10 kg m² for USB-C) is so small that Newton's XPBD solver cannot hold a drive against it: without the armature a cable held flat at one end hangs like a chain. XPBD has no joint armature, so it is written as inertia |
 | every joint between two segments, and every sprung joint of a connector | `NewtonJointAPI`: `newton:armature`, `newton:damping` | for the solvers that have a joint armature, MuJoCo Warp first (the default of Isaac Lab): [the armature](#armature-and-starting-angles), and the damping that is critical for it, as in Filaire's MuJoCo model. Newton takes one of each for all the axes of a joint; on a flat cable they suit the soft axis |

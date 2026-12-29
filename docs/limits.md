@@ -51,11 +51,18 @@ Part of the [Filaire](../README.md) documentation.
   shell is solid.
   In Blender, a fixed receptacle's latch arm is anchored to one of the
   receptacle's passive colliders.
-- **Moving parts not run in Newton yet.** The eight articulated connectors'
-  latches, nuts, sleeves and springs are checked in MuJoCo only: Newton reads
-  their bodies and joints with the rest of the cable, but no latching,
-  screwing, bayonet or push-pull check runs there yet. This is a gap in the
-  checks, not a known limit of the files or of Newton.
+- **Insertion in PhysX and Newton needs small steps.** Pushed in at 2 cm/s with
+  at most 5 N, the 27 plugs that need no moving part enter their sockets the
+  right way round, and stay out the wrong way, at steps of 1/1000 s: in the
+  open-source PhysX SDK and in Newton 1.9 with MuJoCo Warp. In PhysX, 25 do at
+  1/500 s and 17 at 1/240 s; the others stop half way. In Isaac Lab, raise
+  `num_substeps`. Once in, 34 of 35 plugs stay in when pushed sideways at 1/120 s
+  (not SC, whose housing is a moving part).
+- **Moving parts at work: MuJoCo, and three latches in PhysX.** The RJ45, SATA
+  and DisplayPort latches hold their rated pull in the PhysX SDK (89, 20 and
+  49 N, at 1/1000 s). The LC latch does not latch there yet, and the nuts,
+  sleeves and ferrules are checked in MuJoCo only. In Newton no moving part has
+  been run: a gap in the checks, not a known limit of the files or of Newton.
 - **Bending stiffness in Newton depends on its iterations.** Newton reads
   every preset (mass as the pack), but under XPBD a cable's sag depends on the
   solver's iteration count: a USB-C sample held flat at one end drops 13.4,
@@ -79,12 +86,11 @@ Part of the [Filaire](../README.md) documentation.
   reads the file and its layer as NVIDIA's importer does
   ([Primvaria's PhysX check](https://github.com/drscaon/primvaria/blob/main/docs/trials/physx-sdk-cpu.md)).
   All thirty start in the pose of the file and stay finite at steps of 1/120,
-  1/240 and 1/500 s; at 1/60 s three blow up (balance lead, DC barrel and servo
-  lead), none with `--max-segments 20`. Eight of them, held flat at one end,
+  1/240 and 1/500 s; at 1/60 s three or four blow up (a DC barrel and a servo
+  lead each time), none with `--max-segments 20`. Eight of them, held flat at one end,
   sag within 1 % of what the statics of their joints give, at steps from 1/60
-  to 1/1000 s. Not run: Isaac Sim itself, PhysX on a GPU, insertion, and the
-  latches, nuts and ferrules at work. PhysX ignores a joint's translations
-  inside an articulation, so a coiled cord bends and twists there but does not
+  to 1/1000 s. Not run: Isaac Sim itself and PhysX on a GPU, where it also
+  keeps at most 64 faces of a hull. PhysX ignores a joint's translations inside an articulation, so a coiled cord bends and twists there but does not
   stretch. Each cable is one articulation of up to 400 links, far longer than a
   robot's; `--max-segments` lowers the count.
 - **Newton: which solver.** The same cables with 20 segments, two seeds, come to
