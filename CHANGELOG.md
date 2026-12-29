@@ -6,6 +6,16 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- **Cables no longer blow up in PhysX and in Newton's MuJoCo solver (Isaac Lab) at the steps robots are simulated with.** A cable's joints are stiff and its segments light: at 1/120 or 1/240 s most presets became non-finite. The PhysX and Newton layers now give every joint an armature, sized by the rule of Filaire's own MuJoCo model for a step of 1/120 s, and the Newton layer the damping that goes with it. In the open-source PhysX SDK 5.13 on CPU, 7 of the 30 presets stayed finite in a drop at 1/240 s without the armature, all 30 with it, from 1/120 s down; eight of them held at one end sag within 1 % of their own statics.
+- **Slack and coiled cables start in the file's pose in those engines.** They move a cable by its joint angles, which the layers did not give, so every cable started straight, tens of centimetres from where the file puts it. The layers now hold each joint's angle (`PhysicsJointStateAPI`).
+- The PhysX layer gives each cable's articulation the solver iterations it gave the links: PhysX solves an articulation with its own.
+
+### Documentation
+
+- docs/usage.md: cables for training a robot, with their speed by number of segments. docs/openusd.md: why the layers hold an armature and starting angles. docs/limits.md: what has been simulated in PhysX and in Newton with MuJoCo Warp, with which settings, and what has not.
+
 ## [0.12.0b2] - 2026-12-29 (beta)
 
 ### Documentation

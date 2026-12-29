@@ -564,7 +564,9 @@ Part of the [Filaire](../README.md) documentation.
 - `generator.DEFAULT_LENGTH`: the length generated when none is asked for (1 m): a choice.
 - `cable.DAMPING_TIME`: the joints' damping as a time constant: a simulation setting (docs/physics.md).
 - `physx.CONTACT_OFFSET, REST_OFFSET, POSITION_ITERATIONS, VELOCITY_ITERATIONS, MAX_DEPENETRATION_VELOCITY`: solver settings of the PhysX layer.
+- `articulation.STEP, PERIOD`: the armature the engine layers give each joint, sized as the MuJoCo model's (sim/mujoco_model.py) for a physics step of 1/120 s: an engine setting.
 - `newton.ARMATURE_DT, ARMATURE_PERIOD`: the armature the Newton layer adds to each segment's inertia, sized as the MuJoCo model's (sim/mujoco_model.py): an engine setting.
+- `newton.FLAT_PERIOD`: how far the stiff axis of a flat cable may turn per step in Newton, which takes one armature for all the axes of a joint: an engine setting.
 - `newton.LIMIT`: the rotation limit the Newton layer adds between segments (±170°), wide enough never to be reached: an engine setting, not a property of the cable.
 - `JACKETS.*.roughness, connectors colours, SHELL_WALL`: render appearance, not a physical property.
 - `bnc.SLEEVE_DAMPING, the latches' and buttons' joint damping`: numerical damping that settles a moving part, not a property of the connector.

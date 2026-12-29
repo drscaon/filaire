@@ -17,7 +17,7 @@ Part of the [Filaire](../README.md) documentation.
 | `--layout` | preset's draw | `straight`, `slack` (random smooth curve) or `coil` (flat spiral on the floor; refused for flat cables more than 10 times stiffer edgewise, such as SATA and ribbon, which it would bend about their stiff axis) |
 | `--color "#rrggbb"` | preset's draw | jacket colour of every cable |
 | `--modulus E` | preset's draw | effective Young's modulus of the cable in MPa (sets the stiffness) |
-| `--max-segments N` | 400 | upper bound on the rigid segments per cable (longer segments beyond it) |
+| `--max-segments N` | 400 | upper bound on the rigid segments per cable (longer segments beyond it); for training a robot, see [Cables for training](#cables-for-training) |
 | `--out DIR` | `output` | output root folder: the pack is written in `DIR/<preset>` |
 | `--no-physics` | | visual assets only: no rigid bodies, colliders, joints, physics scene or ground |
 | `--engines LIST` | `physx,omniphysics,newton` | engine layers written beside each file with physics, comma-separated, or `none`; Filaire writes the PhysX and Newton ones, see [Newton layer](openusd.md#newton-layer) |
@@ -29,6 +29,33 @@ Part of the [Filaire](../README.md) documentation.
 Each random aspect has its own stream: turning one off or forcing it leaves
 the others as they were (same layouts with plain colours, same colours with
 other ends…).
+
+## Cables for training
+
+By default a segment is one and a half times as long as the cable is wide, from
+4 to 20 mm, with at most 400 per cable: the cable bends smoothly and drapes over
+small edges, and a simulator that moves it by its joints pays for every one. MuJoCo's cost grows with the cube of
+their number. To train a policy, ask for fewer:
+
+```bash
+filaire generate --preset usb_c --length 0.5 --layout straight --max-segments 20
+```
+
+The bending stiffness, the weight and the connectors stay the same; only the
+curve gets coarser (segments of 2.5 cm here). A 1 m USB-C cable falling on the
+ground, on one core of a small virtual machine:
+
+| Segments | MuJoCo, converted with `primvaria mjcf`, step 0.1 ms | PhysX SDK, step 1/120 s |
+|---|---|---|
+| 167 (default) | 720 times slower than real time | 7 times faster |
+| 60 | 25 times slower | 17 times faster |
+| 20 | 1.3 times slower | 90 times faster |
+
+For a batch in Isaac Lab, where every environment holds a different cable, the
+cables must have the same links: fix the length (`--length`), the number of
+segments and the ends (`--end-a`, `--end-b` or `--no-vary ends`). Isaac Lab
+starts every joint at zero, whatever the file says, so generate them with
+`--layout straight`.
 
 ## Presets
 

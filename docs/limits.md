@@ -73,17 +73,27 @@ Part of the [Filaire](../README.md) documentation.
   turn: [Physics](physics.md#the-rod-against-the-coil-itself).
 - **Elastic, straight rest shape.** No plastic set (a real cable keeps its
   coils), no initial tension in coiled cords, no knots.
-- **Isaac Sim not tested here.** The files follow the standard `UsdPhysics`
-  schemas (rigid bodies, D6 joints with drives, articulation root, convex
-  hulls), with the PhysX settings in a layer over each file; they are checked in MuJoCo and Blender
-  but have not been loaded in Isaac Sim / PhysX (no NVIDIA GPU), where
-  drive units and articulation behaviour may need adjusting. Each cable is
-  one articulation of up to 400 links (213 bodies for a 1 m servo lead), far
-  longer than a robot's. Isaac Sim once failed on articulations of more
-  than 128 bodies, a bug
-  [fixed in late 2023](https://forums.developer.nvidia.com/t/articulation-for-robot-with-large-number-of-meshes/272815);
-  if a long cable is slow or unstable there, `--max-segments` lowers the
-  count.
+- **PhysX: its open SDK on CPU, not Isaac Sim.** With their PhysX layer, 1 m
+  cables of the thirty presets were dropped on the ground in the open-source
+  PhysX SDK 5.13, built from its source and run on CPU by a small program that
+  reads the file and its layer as NVIDIA's importer does
+  ([Primvaria's PhysX check](https://github.com/drscaon/primvaria/blob/main/docs/trials/physx-sdk-cpu.md)).
+  All thirty start in the pose of the file and stay finite at steps of 1/120,
+  1/240 and 1/500 s; at 1/60 s three blow up (balance lead, DC barrel and servo
+  lead), none with `--max-segments 20`. Eight of them, held flat at one end,
+  sag within 1 % of what the statics of their joints give, at steps from 1/60
+  to 1/1000 s. Not run: Isaac Sim itself, PhysX on a GPU, insertion, and the
+  latches, nuts and ferrules at work. PhysX ignores a joint's translations
+  inside an articulation, so a coiled cord bends and twists there but does not
+  stretch. Each cable is one articulation of up to 400 links, far longer than a
+  robot's; `--max-segments` lowers the count.
+- **Newton: which solver.** The same cables with 20 segments, two seeds, come to
+  rest in Newton 1.9 with MuJoCo Warp, the default solver of Isaac Lab, at steps
+  of 1/60, 1/120 and 1/240 s, when it is set to `solver="cg"`, `integrator=
+  "implicitfast"` and `cone="elliptic"`. With Isaac Lab's defaults
+  (`"newton"`, `"euler"`, `"pyramidal"`) 11 of the 30 do at 1/120 s and 18 at
+  1/240 s: a connector lying on the ground touches it at tens to hundreds of
+  points, too many for that solver in single precision.
 - **Rest shape differs in Blender.** See [Blender](physics.md#blender): Bullet's
   springs rest in the first frame's pose, the generated one.
 - **Visual per segment.** Each segment carries its piece of tube, so a
