@@ -25,6 +25,7 @@ from __future__ import annotations
 
 import numpy as np
 
+from . import leadin
 from .mesh3d import TriMesh, merge
 from .moving import MovingPart, box, cone, cylinder_hull, props, ring, shift
 
@@ -123,9 +124,23 @@ def plug(cable_color: str, spring_force: float) -> dict:
     recess = box(-RX, RX, -IY, IY, *RECESS)
     # the front: a middle piece, and on each side the catch (its back leaning back toward the
     # outside, UNDERCUT: an undercut pocket) and the chamfer that spreads the hooks on the way in
-    zc = RECESS[1] - (IX - RX) * UNDERCUT
-    middle = _mesh_of(_prism([(-RX, RECESS[1]), (RX, RECESS[1]), (RX, FRONT), (-RX, FRONT)], -IY, IY))
-    side = _prism([(RX, RECESS[1]), (IX, zc), (IX, 7.0 * MM), (RX, FRONT)], -IY, IY)
+    zc, c = RECESS[1] - (IX - RX) * UNDERCUT, leadin.SIZE
+    zl = FRONT - leadin.SLOPE * c
+    middle = _mesh_of(
+        np.vstack(
+            [
+                _prism([(-RX, RECESS[1]), (RX, RECESS[1]), (RX, zl), (-RX, zl)], -IY, IY),
+                _prism([(RX, FRONT), (-RX, FRONT)], -IY + c, IY - c),  # its top and bottom edges guide too
+            ]
+        )
+    )
+    xl = RX + (IX - RX) * c / (FRONT - 7.0 * MM)
+    side = np.vstack(
+        [
+            _prism([(RX, RECESS[1]), (IX, zc), (IX, 7.0 * MM), (xl, zl), (RX, zl)], -IY, IY),
+            _prism([(RX, FRONT)], -IY + c, IY - c),
+        ]
+    )
     sides = [_mesh_of(side), _mesh_of(_mirror(side))]
     front = merge([middle] + sides)
     boot = cone(BOOT[0], BOOT[1], BACK, -BOOT[2])
@@ -146,7 +161,7 @@ def plug(cable_color: str, spring_force: float) -> dict:
     ]
     frame_vis = [(merge([back, recess, front]), HOUSING_COLOR, "plastic"), (boot, cable_color, "plastic")]
 
-    gp = _grip_pieces()
+    gp = leadin.guide(_grip_pieces(), GRIP_Z[1], "tip")
     gm = [_mesh_of(p) for p in gp]
     m, c, i_g = props(gm, DENSITY["housing"])
     grip = MovingPart(
@@ -162,13 +177,13 @@ def plug(cable_color: str, spring_force: float) -> dict:
     )
 
     tip = ferrule_protrusion(spring_force)
-    fer = ring(0.0, FERRULE_RADIUS, tip - FERRULE_LENGTH, tip)
+    fer, fer_hull = leadin.peg(FERRULE_RADIUS, tip - FERRULE_LENGTH, tip, 24)
     m, c, i_f = props([fer], DENSITY["ferrule"])
     ferrule = MovingPart(
         "Ferrule",
         "prismatic",
         [(fer, ZIRCONIA, "plastic")],
-        [cylinder_hull(FERRULE_RADIUS, tip - FERRULE_LENGTH, tip, 24)],
+        [fer_hull],
         m,
         c,
         i_f,
@@ -234,6 +249,8 @@ def adapter(device_color: str = "#2b2d31") -> dict:
         (hole, IX, -hole, hole),
     ):
         static.append(box(x0, x1, y0, y1, STOP, DEPTH))
+    static = leadin.guide([b.points for b in static], 0.0, "mouth")
+    static = [_mesh_of(p) for p in leadin.guide(static, STOP, "mouth")]
     side, depth = DEVICE
     device = box(-side / 2, side / 2, -side / 2, side / 2, DEPTH, DEPTH + depth)
     other = ring(0.0, FERRULE_RADIUS, OPTICAL_PLANE, OPTICAL_PLANE + 3.0 * MM)

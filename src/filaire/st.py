@@ -31,6 +31,7 @@ import math
 import numpy as np
 
 from . import geometry2d as g2
+from . import leadin
 from .mesh3d import TriMesh, merge
 from .moving import MovingPart, box, cone, cylinder_hull, props, ring, shift
 
@@ -115,8 +116,11 @@ def ferrule_protrusion(force: float) -> float:
 
 def plug(cable_color: str, spring_force: float) -> dict:
     """The ST plug: {"frame": (visuals, hulls, mass, com, inertia), "moving": [nut, ferrule]}."""
-    nose = ring(NOSE[0], NOSE[1], SHOULDER, NOSE[2])
-    key = box(KEY[1], KEY[2], -KEY[0] / 2, KEY[0] / 2, 0.0, NOSE[2])
+    round_nose = g2.circle(2 * NOSE[1]).difference(g2.circle(2 * NOSE[0]))
+    tab = g2.box(KEY[1] - 0.1 * MM, -KEY[0] / 2, KEY[2], KEY[0] / 2)  # the key, from inside the nose
+    leads = leadin.leads(g2.union(round_nose, tab), NOSE[2])
+    nose = leadin.mesh(round_nose, SHOULDER, NOSE[2], leads)
+    key = leadin.mesh(tab.difference(g2.circle(2 * NOSE[1])), 0.0, NOSE[2], leads)
     body = ring(NOSE[0], BODY_R, BODY_BACK, SHOULDER)
     boot = cone(BOOT[0], BOOT[1], BODY_BACK, -BOOT[2])
     boot = TriMesh(boot.points, boot.faces[:, [0, 2, 1]])
@@ -125,9 +129,8 @@ def plug(cable_color: str, spring_force: float) -> dict:
     mass = m_m + m_b
     com = (m_m * c_m + m_b * c_b) / mass
     inertia = shift(i_m, m_m, c_m - com) + shift(i_b, m_b, c_b - com)
-    nose_ring = g2.circle(2 * NOSE[1] / MM).difference(g2.circle(2 * NOSE[0] / MM))
-    hulls = [_prism(poly, SHOULDER, NOSE[2]) for poly in g2.convex_parts(nose_ring)]
-    hulls += [key.points, cylinder_hull(BODY_R, BODY_BACK, SHOULDER, 24)]
+    hulls = [leadin.prism(poly, SHOULDER, NOSE[2], leads) for poly in g2.convex_parts(round_nose)]
+    hulls += [leadin.prism(tab, 0.0, NOSE[2], leads), cylinder_hull(BODY_R, BODY_BACK, SHOULDER, 24)]
     hulls += [
         cylinder_hull(BOOT[0], BODY_BACK - 10 * MM, BODY_BACK),
         cylinder_hull(BOOT[1] + 0.4 * MM, -BOOT[2], BODY_BACK - 10 * MM),
@@ -135,6 +138,7 @@ def plug(cable_color: str, spring_force: float) -> dict:
     frame_vis = [(merge([nose, key, body]), NICKEL, "metal"), (boot, cable_color, "plastic")]
 
     pieces = [_prism(poly, z0, z1) for z0, z1, region in _nut_bands() for poly in g2.convex_parts(region)]
+    pieces = leadin.guide(pieces, NUT_Z[1], "tip")
     meshes = [_mesh_of(p) for p in pieces]
     m, c, i_n = props(meshes, DENSITY["nut"])
     nut = MovingPart(
@@ -151,13 +155,13 @@ def plug(cable_color: str, spring_force: float) -> dict:
     )
 
     tip = ferrule_protrusion(spring_force)
-    fer = ring(0.0, FERRULE_RADIUS, tip - FERRULE_LENGTH, tip)
+    fer, fer_hull = leadin.peg(FERRULE_RADIUS, tip - FERRULE_LENGTH, tip, 24)
     m, c, i_f = props([fer], DENSITY["ferrule"])
     ferrule = MovingPart(
         "Ferrule",
         "prismatic",
         [(fer, ZIRCONIA, "plastic")],
-        [cylinder_hull(FERRULE_RADIUS, tip - FERRULE_LENGTH, tip, 24)],
+        [fer_hull],
         m,
         c,
         i_f,
@@ -175,10 +179,12 @@ def adapter(device_color: str = "#2b2d31") -> dict:
     wall = g2.circle(2 * r_out / MM).difference(g2.circle(2 * bore / MM))
     keyway = g2.rect(KEYWAY[1] / MM, 2 * KEYWAY[0] / MM, KEYWAY[1] / MM / 2, 0.0)
     front = wall.difference(keyway)
-    hulls = [_prism(p, 0.0, KEYWAY[2]) for p in g2.convex_parts(front)]
+    # the barrel's front guides the nose into its bore, and the nut over it
+    hulls = leadin.guide([_prism(p, 0.0, KEYWAY[2]) for p in g2.convex_parts(front)], 0.0, "tongue")
     hulls += [_prism(p, KEYWAY[2], length) for p in g2.convex_parts(wall)]
     sleeve = g2.circle(2 * bore / MM).difference(g2.circle(2 * SLEEVE[0] / MM))
-    hulls += [_prism(p, SLEEVE[1], OPTICAL_PLANE) for p in g2.convex_parts(sleeve)]
+    collar = [_prism(p, SLEEVE[1], OPTICAL_PLANE) for p in g2.convex_parts(sleeve)]
+    hulls += leadin.guide(collar, SLEEVE[1], "mouth")
     s, ro, zs = STUD
     studs = [
         box(-s, s, r_out - 0.2 * MM, ro, zs - s, zs + s),

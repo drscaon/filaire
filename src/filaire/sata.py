@@ -31,6 +31,7 @@ import math
 
 import numpy as np
 
+from . import leadin
 from .mesh3d import TriMesh, merge
 from .moving import MovingPart, box, props, shift
 
@@ -154,7 +155,7 @@ def _housing_pieces() -> list[TriMesh]:
 
 def plug(cable_color: str) -> dict:
     """The SATA cable connector: {"frame": (visuals, hulls, mass, com, inertia), "moving": [latch]}."""
-    pieces = _housing_pieces()
+    pieces = [_mesh_of(p) for p in leadin.guide([p.points for p in _housing_pieces()], FRONT, "tip")]
     ow, oh, oback = OVERMOLD
     overmold = box(-ow / 2, ow / 2, -oh / 2, oh / 2, oback, BACK)
     m_h, c_h, i_h = props(pieces, DENSITY)
@@ -216,6 +217,8 @@ def adapter(device_color: str = DEVICE_COLOR) -> dict:
     dw, dh, dd = DEVICE
     cy = (c + wl - f - wl) / 2
     device = box(-dw / 2, dw / 2, cy - dh / 2, cy + dh / 2, DEPTH, DEPTH + dd)
+    pieces = leadin.guide([p.points for p in pieces], 0.0, "mouth")
+    pieces = [_mesh_of(p) for p in leadin.guide(pieces, TONGUE_Z, "tongue")]
     hulls = [p.points for p in pieces + [device]]
     body = merge(pieces)
     visuals = [(body, CONNECTOR, "plastic"), (device, device_color, "plastic")]

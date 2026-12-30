@@ -21,7 +21,7 @@ BY_PATH = {v.path: v for v in sources.values()}
 
 def test_every_number_of_the_catalogue_names_its_source():
     expected = ["POISSON", "CONNECTOR_FRICTION", "CONNECTOR_RESTITUTION"]
-    expected += ["cable.STRIP_INSULATION", "cable.STRIP_COPPER"]
+    expected += ["cable.STRIP_INSULATION", "cable.STRIP_COPPER", "leadin.SIZE", "leadin.SLOPE"]
     for key, p in PRESETS.items():
         kind = p["profile"][0]
         dims = ("pitch", "thickness") if kind == "flat" else ("d",)

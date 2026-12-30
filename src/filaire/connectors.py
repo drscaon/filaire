@@ -42,6 +42,7 @@ from dataclasses import dataclass, field, replace
 import numpy as np
 
 from . import geometry2d as g2
+from . import leadin
 from .mesh3d import TriMesh, convex_prism_points, extrude, mass_properties, merge
 
 MM = 1e-3
@@ -1275,11 +1276,22 @@ class Part:
     z0: float
     z1: float
     kind: str  # "mating" | "body"
+    leads: tuple = ()  # the lead-ins of its front face (leadin.py), () where its edges are square
+    front: str = "z1"  # which end that face is at: a plug's tip is at z1, a receptacle's mouth at z0
+
+    @property
+    def _ends(self) -> tuple[float, float]:  # back, front
+        return (self.z0, self.z1) if self.front == "z1" else (self.z1, self.z0)
 
     def mesh(self) -> TriMesh:
+        if self.leads:
+            return leadin.mesh(self.region, *self._ends, self.leads)
         return extrude(self.region, self.z0, self.z1)
 
     def convex_hulls(self) -> list[np.ndarray]:
+        if self.leads:
+            pieces = leadin.split(self.region, self.leads)
+            return [leadin.prism(p, *self._ends, self.leads) for p in pieces]
         return [convex_prism_points(p, self.z0, self.z1) for p in g2.convex_parts(self.region)]
 
 
@@ -1289,12 +1301,20 @@ def _scale(region):
     return affinity.scale(region, MM, MM, origin=(0, 0))
 
 
+def _steps_out(inner, outer) -> bool:
+    """Whether a section is wider than another all around, by a lead-in at least: a step with edges
+    of its own, not the same wall going on."""
+    return outer.contains(inner.buffer(leadin.SIZE / MM))
+
+
 def plug_parts(spec: ConnectorSpec) -> list[Part]:
     d = spec.depth
-    parts = [
-        Part(_scale(layer.region), (d - layer.t1) * MM, (d - layer.t0) * MM, "mating")
-        for layer in spec.layers
-    ]
+    parts = []
+    for i, layer in enumerate(spec.layers):
+        region = _scale(layer.region)
+        guides = i == 0 or (not spec.twist and _steps_out(spec.layers[i - 1].region, layer.region))
+        leads = leadin.leads(region, (layer.t1 - layer.t0) * MM) if guides else ()
+        parts.append(Part(region, (d - layer.t1) * MM, (d - layer.t0) * MM, "mating", leads))
     z = 0.0
     for length, region in spec.body:
         parts.append(Part(_scale(region), (z - length) * MM, z * MM, "body"))
@@ -1342,12 +1362,16 @@ def receptacle_parts(spec: ConnectorSpec, mount: str = "panel") -> list[Part]:
         raise ValueError(f"unknown mount {mount!r}")
     d, c = spec.depth, spec.clearance
     parts = []
-    for layer in spec.layers:
-        solid = outline.difference(_receptacle_cavity(spec, layer))
+    cavities = [_receptacle_cavity(spec, layer) for layer in spec.layers]
+    for i, (layer, hollow) in enumerate(zip(spec.layers, cavities, strict=True)):
+        solid = _scale(outline.difference(hollow))
         z0, z1 = d - layer.t1, d - layer.t0
         if layer.t0 == 0.0:
             z1 += c  # the cavity goes on past the plug tip by the clearance
-        parts.append(Part(_scale(solid), z0 * MM, z1 * MM, "mating"))
+        mouth = i + 1 == len(cavities)
+        guides = mouth or (not spec.twist and _steps_out(hollow, cavities[i + 1]))
+        leads = leadin.leads(solid, (z1 - z0) * MM, _scale(outline)) if guides else ()
+        parts.append(Part(solid, z0 * MM, z1 * MM, "mating", leads, "z0"))
     parts.append(Part(_scale(outline), (d + c) * MM, total * MM, "body"))
     return [p for p in parts if not p.region.is_empty and p.z1 > p.z0]
 
@@ -1380,9 +1404,9 @@ def receptacle_looks(spec: ConnectorSpec, mount: str = "panel") -> list[tuple]:
     d = spec.depth
     out = []
 
-    def add(region, z0, z1, color, look):
+    def add(region, z0, z1, color, look, leads=()):
         if region is not None and not region.is_empty and z1 > z0:
-            out.append((Part(_scale(region), z0 * MM, z1 * MM, "look"), color, look))
+            out.append((Part(_scale(region), z0 * MM, z1 * MM, "look", leads, "z0"), color, look))
 
     for p in receptacle_parts(spec, mount):
         z0, z1 = p.z0 / MM, p.z1 / MM
@@ -1393,9 +1417,9 @@ def receptacle_looks(spec: ConnectorSpec, mount: str = "panel") -> list[tuple]:
         cavity = _receptacle_cavity(spec, layer)
         solid = outline.difference(cavity)
         ring, face, islands = _split_cavity_region(solid, cavity, outline, SHELL_WALL)
-        add(ring, z0, z1, shell, "metal" if shell in METALS else "plastic")
-        add(face, z0, z1, body_color, "plastic")
-        add(islands, z0, z1, spec.socket_insert, "metal" if spec.insert_metal else "plastic")
+        add(ring, z0, z1, shell, "metal" if shell in METALS else "plastic", p.leads)
+        add(face, z0, z1, body_color, "plastic", p.leads)
+        add(islands, z0, z1, spec.socket_insert, "metal" if spec.insert_metal else "plastic", p.leads)
     return out
 
 
@@ -1409,12 +1433,11 @@ def plug_looks(spec: ConnectorSpec) -> list[tuple]:
     mating = spec.shell or spec.color
     look = "clear" if spec.clear else ("metal" if mating in METALS else "plastic")
     out = []
-    mating_parts = [p for p in plug_parts(spec) if p.kind != "body"]
-    for p in plug_parts(spec):
+    # plug_parts gives the mating layers first, in the spec's order
+    for index, p in enumerate(plug_parts(spec)):
         if p.kind == "body":
             out.append((p, spec.color, "plastic"))
             continue
-        index = mating_parts.index(p)
         color0, look0 = (_METAL, "metal") if index in spec.pin_layers else (mating, look)
         if index in spec.pin_layers or not spec.plug_insert:
             pieces = [(p.region, color0, look0)]
@@ -1437,7 +1460,8 @@ def plug_looks(spec: ConnectorSpec) -> list[tuple]:
                     continue
                 if band:
                     color, lk = band[2], "plastic"
-                out.append((Part(region, (d - b) * MM, (d - a) * MM, "look"), color, lk))
+                leads = p.leads if a == t_lo else ()  # the band at the tip has the tip's edges
+                out.append((Part(region, (d - b) * MM, (d - a) * MM, "look", leads), color, lk))
     return out
 
 

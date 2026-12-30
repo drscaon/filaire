@@ -29,6 +29,7 @@ from __future__ import annotations
 import numpy as np
 
 from . import geometry2d as g2
+from . import leadin
 from .mesh3d import TriMesh, extrude, merge
 from .moving import MovingPart, box, props, shift
 
@@ -122,7 +123,9 @@ def _scaled(region):
 
 def plug(cable_color: str) -> dict:
     """The DisplayPort plug's four bodies: {"frame": (...), "moving": [Latch_R, Latch_L, Button]}."""
-    shell = extrude(_scaled(outline()), SHELL_BACK, FRONT)
+    section = _scaled(outline())
+    leads = leadin.leads(section, FRONT - SHELL_BACK)
+    shell = leadin.mesh(section, SHELL_BACK, FRONT, leads)
     ow, oh, orad, oback = OVERMOLD
     mold_region = _scaled(g2.rrect(ow, oh, orad))
     mold = extrude(mold_region, oback, SHELL_BACK)
@@ -131,7 +134,7 @@ def plug(cable_color: str) -> dict:
     mass = m_s + m_o
     com = (m_s * c_s + m_o * c_o) / mass
     inertia = shift(i_s, m_s, c_s - com) + shift(i_o, m_o, c_o - com)
-    hulls = [_prism(p, SHELL_BACK, FRONT) for p in g2.convex_parts(outline())]
+    hulls = [leadin.prism(p, SHELL_BACK, FRONT, leads) for p in g2.convex_parts(section)]
     hulls += [_prism(p, oback, SHELL_BACK) for p in g2.convex_parts(g2.rrect(ow, oh, orad))]
     frame_vis = [(shell, SHELL, "metal"), (mold, OVERMOLD_COLOR, "plastic")]
 
@@ -196,6 +199,7 @@ def adapter(device_color: str = DEVICE_COLOR) -> dict:
     hulls += [_prism(p, w0, w1) for p in g2.convex_parts(wall.difference(holes))]
     hulls += [_prism(p, w1, DEPTH) for p in g2.convex_parts(wall)]
     hulls += [_prism(p, STOP, DEPTH) for p in g2.convex_parts(cavity)]  # the back
+    hulls = leadin.guide(hulls, 0.0, "mouth")
     dw, dh, dd = DEVICE
     device = box(-dw / 2, dw / 2, -dh / 2, dh / 2, DEPTH, DEPTH + dd)
     body = merge([_mesh_of(h) for h in hulls])

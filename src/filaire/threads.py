@@ -110,15 +110,19 @@ def _ring_faces(nt: int, nz: int, inward: bool, offset: int = 0) -> list:
     return F
 
 
-def threaded_tube(prof: dict, z0: float, z1: float, bore: float, clearance: float, nt: int = 72) -> TriMesh:
-    """Closed mesh of a tube with an external thread from z0 to z1 and a plain bore (radius, m)."""
+def threaded_tube(
+    prof: dict, z0: float, z1: float, bore: float, clearance: float, nt: int = 72, lead: tuple = (0.0, 1.0)
+) -> TriMesh:
+    """Closed mesh of a tube with an external thread from z0 to z1 and a plain bore (radius, m), its
+    edge at z0 bevelled by `lead` (m: width, depth)."""
     th, T, Z, nz = _grid(z0, z1, prof["P"], nt, 24)
     R = ext_radius((Z - z0) / prof["P"] - T / (2 * np.pi), prof, clearance)
     # the thread runs out to the minor diameter over one pitch at both ends
     run = np.clip(np.minimum(Z - z0, z1 - Z) / prof["P"], 0, 1)
     R = np.minimum(R, prof["d3"] / 2 - clearance + (prof["d"] - prof["d3"]) / 2 * run)
     outer = np.stack([R * np.cos(T), R * np.sin(T), Z], -1).reshape(-1, 3)
-    inner = np.stack([bore * np.cos(T), bore * np.sin(T), Z], -1).reshape(-1, 3)
+    B = bore + np.clip(lead[0] * (1 - (Z - z0) / lead[1]), 0.0, None)
+    inner = np.stack([B * np.cos(T), B * np.sin(T), Z], -1).reshape(-1, 3)
     n = len(outer)
     F = _ring_faces(nt, nz, False) + _ring_faces(nt, nz, True, n)
     for i in range(nt):
