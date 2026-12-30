@@ -15,9 +15,17 @@ First stable version. From here on, the same version, preset, seed and options g
 - Files state `primvaria:contract = "1"`: the [contract](https://github.com/drscaon/primvaria/blob/main/docs/contract.md) is no longer a candidate, and its rules are the same. Requires primvaria-contract 1.x.
 - The ground is 25 cm thick instead of 2 cm, its top still at z = 0 (primvaria-contract 1.0.0): an engine without continuous collision moves a body by its speed times the step, and a body that fell 0.8 m passed through 2 cm at 1/120 s.
 
+### Fixed
+
+- The Blender add-on works in Blender 4.4 to 5.1, 4.5 LTS included, from the scene Blender opens with. There the operator that adds a constraint gave it to the default cube instead of the joint, and the import stopped with an error; Filaire's own check starts from an empty scene and did not see it. CI now runs the add-on in the default scene, in the newest Blender on every commit and in 4.4 before a release.
+- The add-on imports a pack in seconds: six 1 m cables took more than ten minutes, now 6 s. Bodies, collision shapes and joints are the same.
+- A folder that does not exist is named, with the command that writes it, where `preview`, `sim-test` and `blender-test` showed an error of Python or OpenUSD.
+
 ### Documentation
 
 - README: what a version promises, and how to keep an evaluation comparable.
+- docs/physics.md: how to open Blender on a file without installing the add-on, `filaire blender-addon --out filaire_physics.py`, then `blender -P filaire_physics.py -- FILE`. The page named a script that the command does not write by default. Run this way, the script also removes the default cube, 2 m wide around the cable.
+- The examples of the pages run as they are, in the order of the page, from an empty folder: docs/openusd.md checked a pack it had not generated. CI runs them on every commit.
 
 ## [0.12.0b3] - 2026-12-30 (beta)
 
