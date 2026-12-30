@@ -117,7 +117,20 @@ jobs:
             filaire blender-test "ci-output/$preset" --cables 2 || status=1
           done
           exit $status
-      - name: The same, rigid bodies set by hand (for comparison, not a gate)
+      - name: The add-on in the scene Blender opens with
+        if: matrix.shard == 1
+        run: |
+          filaire generate --preset fiber_fc --count 2 --length 0.5 --out ci-addon > /dev/null
+          filaire blender-addon --out filaire_physics.py
+          python .github/addon_in_blender.py filaire_physics.py ci-addon/fiber_fc/filaire_fiber_fc.usdc
+      - name: The same in the oldest Blender it is made for
+        if: env.FULL == 'true' && matrix.shard == 1
+        run: |
+          pip install uv
+          uv venv --python 3.11 .blender44
+          uv pip install --python .blender44/bin/python "bpy==4.4.0" "numpy<2"
+          .blender44/bin/python .github/addon_in_blender.py filaire_physics.py ci-addon/fiber_fc/filaire_fiber_fc.usdc
+      - name: The same drops, rigid bodies set by hand (for comparison, not a gate)
         if: env.FULL == 'true' && matrix.shard == 1
         run: |
           for preset in usb_c power_c13 coiled_handset; do

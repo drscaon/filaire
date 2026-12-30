@@ -6,6 +6,17 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Fixed
+
+- The Blender add-on works in Blender 4.4 to 5.1, 4.5 LTS included, from the scene Blender opens with. There the operator that adds a constraint gave it to the default cube instead of the joint, and the import stopped with an error; Filaire's own check starts from an empty scene and did not see it. CI now runs the add-on in the default scene, in the newest Blender on every commit and in 4.4 before a release.
+- The add-on imports a pack in seconds: six 1 m cables took more than ten minutes, now 6 s. Bodies, collision shapes and joints are the same.
+- A folder that does not exist is named, with the command that writes it, where `preview`, `sim-test` and `blender-test` showed an error of Python or OpenUSD.
+
+### Documentation
+
+- docs/physics.md: how to open Blender on a file without installing the add-on, `filaire blender-addon --out filaire_physics.py`, then `blender -P filaire_physics.py -- FILE`. The page named a script that the command does not write by default. Run this way, the script also removes the default cube, 2 m wide around the cable.
+- The examples of the pages run as they are, in the order of the page, from an empty folder: docs/openusd.md checked a pack it had not generated. CI runs them on every commit.
+
 ## [0.12.0b3] - 2026-12-30 (beta)
 
 ### Changed values
