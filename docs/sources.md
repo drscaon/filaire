@@ -315,6 +315,8 @@ Part of the [Filaire](../README.md) documentation.
 | `JACKETS.silicone.restitution` | 0.1 |  |  | [restitution](#restitution) |
 | `CONNECTOR_FRICTION` | 0.4 |  | 0.3 to 0.4 | [friction_table](#friction_table) |
 | `CONNECTOR_RESTITUTION` | 0.2 |  |  | [restitution](#restitution) |
+| `leadin.SIZE` | 0.5 | mm |  | [lead_in](#lead_in) |
+| `leadin.SLOPE` | 2 |  |  | [lead_in](#lead_in) |
 | `cable.STRIP_INSULATION` | 12 | mm |  | [strip](#strip) |
 | `cable.STRIP_COPPER` | 6 | mm |  | [strip](#strip) |
 | `CONNECTORS.usb_c.density` | 1400 | kg/m³ |  | [connector_body](#connector_body) |
@@ -537,6 +539,7 @@ Part of the [Filaire](../README.md) documentation.
 - <a id="hdmi_interface"></a>**hdmi_interface** (handbook): HDMI Type A plug 13.9 × 4.45 mm, receptacle 14 × 4.55 mm (nominal, no tolerance given). <https://en.wikipedia.org/wiki/HDMI>, <https://uk.rs-online.com/web/content/product-knowledge/computing-networking/display-video-technology/hdmi-connectors-guide>
 - <a id="jack35_socket"></a>**jack35_socket** (datasheet): 3.5 mm socket bore Ø3.60 mm (Same Sky SJ3-35083D, Adam Tech ASJ series) for a Ø3.5 mm plug (nominal, no tolerance given). <https://www.digikey.com/en/products/detail/same-sky-formerly-cui-devices/SJ3-35083D-TR/24627981>, <https://zenode.ai/parts/pxm2n5epom>
 - <a id="connector_body"></a>**connector_body** (estimate): effective density of a connector (plastic body with metal parts) and its clearance in its receptacle (where no opening is published: around the outline; else inside and at the tip). Estimate: between plastic (1.0 to 1.4 g/cm³) and brass or steel, by the share of metal: 1.2 to 1.4 g/cm³ for moulded plugs, 2.2 to 2.5 for metal-shelled ones, 4.5 for a BNC; clearances of 0.05 to 0.3 mm, tighter for the small precise connectors.
+- <a id="lead_in"></a>**lead_in** (estimate): the lead-ins: how wide, and how much deeper than wide, the bevels are on the front edges of a plug and of its receptacle. Estimate: real connectors have them, but few public drawings give their size. At most 0.5 mm wide on each part, less on a thin wall: a plug and its receptacle together take in an error of 0.3 to 1.3 mm, the order of the 1.0 mm a docking connector's datasheet guarantees (JAE DD1). <https://img.pcbx.com/erp/file/part/spec/DD1B030HA1R500-JAE%20Electronics.pdf>
 - <a id="strip"></a>**strip** (estimate): length of insulated core and of bare copper at a stripped end. Estimate: 12 mm of core out of the jacket and 6 mm of bare copper, as for a screw terminal.
 - <a id="dp_mating"></a>**dp_mating** (datasheet): Molex DisplayPort 47271/47272: insertion force 44.1 N max, withdrawal 9.8 to 39.2 N (without latch), latch strength pull force 49.0 N min. <https://www.tti.com/content/dam/ttiinc/manufacturers/molex/doc/molex-displayport-interconnect-system-datasheet-specification.pdf>
 - <a id="dp_shell"></a>**dp_shell** (datasheet): Adam Tech DPC DisplayPort receptacles: opening 16.10 × 4.76 mm. <https://dtsheet.com/doc/1419298/display-port-and-mini-display-port>

@@ -21,7 +21,8 @@ def _volume(parts):
 def test_panel_receptacle_looks_cover_the_receptacle(key):
     spec = CONNECTORS[key]
     looks = [p for p, _c, _l in receptacle_looks(spec, "panel")]
-    assert _volume(looks) == pytest.approx(_volume(receptacle_parts(spec, "panel")), rel=1e-6)
+    # not 1e-6: where a wall is thinner than its lead-in (the SC keyway), the pieces cut its slope
+    assert _volume(looks) == pytest.approx(_volume(receptacle_parts(spec, "panel")), rel=2e-5)
 
 
 @pytest.mark.parametrize("key", [k for k, s in CONNECTORS.items() if s.inline is not None])

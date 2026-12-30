@@ -10,6 +10,7 @@ width, y across the height, the insertion axis being z.
 from __future__ import annotations
 
 import math
+from functools import lru_cache
 
 import numpy as np
 import shapely
@@ -93,6 +94,16 @@ def polygons(geom) -> list[Polygon]:
     return out
 
 
+def triangles(poly) -> list[np.ndarray]:
+    """Triangles (3, 2) covering a polygon with holes, counter-clockwise."""
+    out = []
+    for t in shapely.constrained_delaunay_triangles(poly).geoms:
+        if t.area <= 0:
+            continue
+        out.append(np.asarray(orient(t, 1.0).exterior.coords)[:3])
+    return out
+
+
 # ------------------------------------------------------------ convex parts
 
 
@@ -101,6 +112,12 @@ def _is_convex(poly: Polygon, tol: float) -> bool:
 
 
 def convex_parts(geom, tol: float = 1e-6) -> list[Polygon]:
+    """Split a region (holes allowed) into convex polygons, once per region."""
+    return list(_convex_parts(shapely.to_wkb(geom), tol)) if geom is not None else []
+
+
+@lru_cache(maxsize=512)
+def _convex_parts(region: bytes, tol: float) -> tuple[Polygon, ...]:
     """Split a region (holes allowed) into convex polygons.
 
     Constrained Delaunay triangulation, then greedy merging of neighbouring
@@ -109,7 +126,7 @@ def convex_parts(geom, tol: float = 1e-6) -> list[Polygon]:
     region; extruded, each is a valid convex collision shape.
     """
     parts: list[Polygon] = []
-    for poly in polygons(geom):
+    for poly in polygons(shapely.from_wkb(region)):
         if not poly.interiors and _is_convex(poly, tol):
             parts.append(poly)
             continue
@@ -140,7 +157,7 @@ def convex_parts(geom, tol: float = 1e-6) -> list[Polygon]:
                 if merged:
                     break
         parts += pieces
-    return parts
+    return tuple(parts)
 
 
 # ------------------------------------------------------ section properties

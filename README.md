@@ -118,8 +118,9 @@ cord, FC, LC, SC and ST fibre patch cords; imported from the OpenUSD files into 
   (`UsdValidation`).
 - **Checks the assets in MuJoCo** (`filaire sim-test`), read back from the
   files: drop on the ground, cantilever sag against beam theory, coil
-  extension against spring theory, insertion at 0°, 90° and 180°, a
-  bayonet's lock: pushed in, turned, then pulled, unplugging at the
+  extension against spring theory, insertion at 0°, 90° and 180° and with
+  the plug 0.2 mm and 1° off its line, a bayonet's lock: pushed in, turned,
+  then pulled, unplugging at the
   extraction force drawn for a USB-C, USB-A or HDMI port within its
   datasheet's limits, an FC plug screwed on by its nut and off again,
   its ferrule's spring at the force drawn for it, an LC plug latched,

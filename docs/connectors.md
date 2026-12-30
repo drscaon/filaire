@@ -80,6 +80,15 @@ or tongue, the plug's key becomes the keyway, and the two always mate. The
 keying is then *found* by turning the plug in 15° steps and testing for
 overlap, and a test checks it against the standard's.
 
+**Lead-ins.** The front edges that guide a plug are bevelled, as on the real
+parts: the plug's tip, the receptacle's mouth, the tongue and the pins inside.
+A bevel is at most 0.5 mm wide and twice as deep as it is wide, less on a thin
+wall (0.09 mm on a Micro-B shell). A plug and its receptacle together take in
+an error of 0.3 to 1.3 mm at the mouth; with square edges, a plug 0.05 mm off
+stopped on the receptacle's face. The size is an estimate
+([Sources](sources.md#lead_in)), the same for every receptacle of a family.
+`filaire sim-test` pushes each plug held 0.2 mm to a side and 1° askew.
+
 The same test answers which plug goes into which receptacle across families
 (`fits(plug, angle, socket=other)`). For the DC barrels it gives the real
 behaviour: the derived jacks get a centre pin from the plug's bore, so a
