@@ -6,6 +6,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.12.0b3] - 2026-12-30 (beta)
+
 ### Changed values
 
 - Every connector weighs up to 1.7 % less (`measured:end_a_mass_kg`, `measured:end_b_mass_kg`): its front edges are bevelled, see *Fixed*. The balance plug changes most, 0.563 g to 0.553 g; a USB-C plug weighs 1.935 g instead of 1.937 g.
