@@ -89,3 +89,14 @@ def test_list_prints_on_a_console_that_is_not_utf8():
     done = subprocess.run([sys.executable, "-m", "filaire", "list"], env=env, capture_output=True)
     assert done.returncode == 0, done.stderr.decode("cp1252", "replace")
     assert done.stdout
+
+
+@pytest.mark.parametrize("command", ["preview", "sim-test", "blender-test"])
+def test_a_folder_that_does_not_exist_is_named(tmp_path, capsys, command):
+    missing = tmp_path / "output" / "nothing"
+    with pytest.raises(SystemExit) as stop:
+        main([command, str(missing)])
+    assert stop.value.code == 2
+    message = capsys.readouterr().err
+    assert f"{missing} does not exist" in message and "filaire generate" in message
+    assert not missing.exists()

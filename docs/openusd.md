@@ -167,6 +167,7 @@ physics materials, physics scene or ground. The `filaire:*` attributes stay.
 **OpenUSD compliance.**
 
 ```bash
+filaire generate --preset usb_c
 python -m filaire.validate output/usb_c      # files or folders; exit 1 on any issue
 ```
 

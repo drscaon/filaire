@@ -68,6 +68,13 @@ def _aspects(names):
     return parse
 
 
+def _generated(text: str) -> str:
+    """The type of a generated folder or file named on the command line: it must exist."""
+    if not Path(text).exists():
+        raise argparse.ArgumentTypeError(f"{text} does not exist: 'filaire generate' writes it")
+    return text
+
+
 def _positive_int(text: str) -> int:
     value = int(text)
     if value < 1:
@@ -205,7 +212,8 @@ def _cmd_blender_addon(args) -> int:
     path = write_addon(args.out)
     print(path)
     print("Blender 4.4+: Edit > Preferences > Get Extensions > Install from Disk, then File > Import > USD")
-    print("or run it without installing: blender -b -P <the .py> -- file.usdc")
+    if str(path).endswith(".py"):
+        print(f"or open Blender on a file, without installing: blender -P {path} -- file.usdc")
     return 0
 
 
@@ -363,7 +371,7 @@ def build_parser() -> argparse.ArgumentParser:
     g.set_defaults(func=_cmd_generate)
 
     p = sub.add_parser("preview", help="top view of generated cables (needs matplotlib)")
-    p.add_argument("folders", nargs="+")
+    p.add_argument("folders", nargs="+", type=_generated, help="generated folders, output/<preset>")
     p.set_defaults(func=_cmd_preview)
 
     c = sub.add_parser("connectors", help="sheet of every plug face and its receptacle (needs matplotlib)")
@@ -371,7 +379,7 @@ def build_parser() -> argparse.ArgumentParser:
     c.set_defaults(func=_cmd_connectors)
 
     s = sub.add_parser("sim-test", help="check the generated assets in MuJoCo (needs mujoco)")
-    s.add_argument("folder", help="a generated folder, output/<preset>")
+    s.add_argument("folder", type=_generated, help="a generated folder, output/<preset>")
     s.add_argument(
         "--cables", type=_positive_int, default=2, help="cables dropped on the ground (default: 2)"
     )
@@ -384,7 +392,7 @@ def build_parser() -> argparse.ArgumentParser:
     b = sub.add_parser(
         "blender-test", help="the drop check in Blender, through the add-on (needs bpy or Blender)"
     )
-    b.add_argument("folder", help="a generated folder, output/<preset>")
+    b.add_argument("folder", type=_generated, help="a generated folder, output/<preset>")
     b.add_argument("--cables", type=_positive_int, default=1, help="cables dropped (default: 1)")
     b.add_argument("--seconds", type=_positive_float, default=1.5, help="simulated time (default: 1.5)")
     b.add_argument(

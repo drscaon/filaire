@@ -23,8 +23,8 @@ add-on, extended to Filaire's cable joints):
 
 Install once: Edit > Preferences > Get Extensions > Install from Disk > the .zip from
 `filaire blender-addon` (or Add-ons > Install for this .py). Without installing: open this file in
-the Scripting workspace, set USD_FILE below and Run Script; or headless:
-    blender -b -P filaire_physics.py -- file.usdc
+the Scripting workspace, set USD_FILE below and Run Script; or, to open Blender on a file:
+    blender -P filaire_physics.py -- file.usdc
 Needs Blender 4.4 or later (its Python ships bpy and the OpenUSD module, pxr).
 """
 
@@ -259,11 +259,7 @@ def setup_physics(stage, prim_map=None, scene=None):
     target = sc.collection
 
     def add_rb(o, rtype, margin=MARGIN):
-        if o.name not in rw.collection.objects:
-            rw.collection.objects.link(o)
-        if o.rigid_body is None:
-            with bpy.context.temp_override(scene=sc, object=o, active_object=o, selected_objects=[o]):
-                bpy.ops.rigidbody.object_add(type=rtype)
+        rw.collection.objects.link(o)  # a mesh object in the world's collection is a rigid body
         rb = o.rigid_body
         rb.type = rtype
         rb.use_margin = True
@@ -308,7 +304,6 @@ def setup_physics(stage, prim_map=None, scene=None):
             vis.data.transform(M_body.inverted() @ vis.matrix_world)  # origin at the centre of mass
             _keep_world(vis, None)
             vis.matrix_world = M_body
-        bpy.context.view_layer.update()
         rb = add_rb(vis, "PASSIVE" if kin else "ACTIVE")
         rb.kinematic = kin
         rb.mass = float(ma.GetMassAttr().Get() or 0.001)
@@ -369,9 +364,12 @@ def setup_physics(stage, prim_map=None, scene=None):
         e.empty_display_size = 0.002
         e.matrix_world = Matrix.Translation(frame.translation) @ frame.to_3x3().normalized().to_4x4()
         fixed = jp.IsA(UsdPhysics.FixedJoint)
-        with bpy.context.temp_override(scene=sc, object=e, active_object=e, selected_objects=[e]):
-            bpy.ops.rigidbody.constraint_add(type="FIXED" if fixed else "GENERIC_SPRING")
+        # An object in the world's constraints is one. The operator that adds a constraint updates the whole
+        # scene each time (a pack of six cables took more than ten minutes, now seconds), and before
+        # Blender 5.2 gives it to the scene's active object, such as the default cube, not to this one
+        rw.constraints.objects.link(e)
         c = e.rigid_body_constraint
+        c.type = "FIXED" if fixed else "GENERIC_SPRING"
         c.object1, c.object2 = o0, o1
         c.disable_collisions = True
         if fixed:  # a connector can weigh as much as 30 cm of cable: hold it firmly
@@ -528,6 +526,9 @@ if __name__ == "__main__":
     argv = sys.argv[sys.argv.index("--") + 1 :] if "--" in sys.argv else []
     f = argv[0] if argv else USD_FILE
     if f:
+        cube = bpy.data.objects.get("Cube")
+        if cube is not None and not bpy.data.filepath:  # Blender's default scene: 2 m wide, around the cable
+            bpy.data.objects.remove(cube)
         import_with_physics(f)
     else:
         register()  # run from the text editor: every USD import of this session gets its physics

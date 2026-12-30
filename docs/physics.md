@@ -65,8 +65,16 @@ Generic Spring constraints with the USD drives' stiffness and damping
 (translations locked; a coiled cord's axial spring kept) and the connectors'
 fixed joints into Fixed constraints, revolute and prismatic joints (an FC plug's nut and
 ferrule) into Generic Spring constraints free on their one axis, with its limits and drive, and runs the rigid body world at 4000
-substeps per second for the light segments. The same file runs as a script
-(`blender -b -P filaire_physics.py -- file.usdc`) without installing.
+substeps per second for the light segments.
+
+Without installing it, the same add-on runs as a script: this opens Blender on
+a file, its physics set up.
+
+```bash
+filaire generate --preset usb_c
+filaire blender-addon --out filaire_physics.py
+blender -P filaire_physics.py -- output/usb_c/filaire_usb_c.usdc
+```
 
 Bullet takes a spring's rest position from the first frame, so in Blender a
 cable keeps the shape it was generated in (coiled, slack) as its rest shape,
