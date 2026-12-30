@@ -8,12 +8,18 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [1.0.0] - 2027-01-02
 
-First stable version. From here on, the same version, preset, seed and options give the same drawn and measured values, and a release that changes them for an existing preset and seed raises the major version ([what 1.0 promises](https://github.com/drscaon/primvaria/blob/main/docs/stability.md)). No drawn value changes from 0.12.0b2: the front edges of the connectors, and with them their weight, and the engine layers do.
+First stable version. From here on, the same version, preset, seed and options give the same drawn and measured values, and a release that changes them for an existing preset and seed raises the major version ([what 1.0 promises](https://github.com/drscaon/primvaria/blob/main/docs/stability.md)). Apart from the contract version they state and a thicker ground, the files are those of 0.12.0b3.
 
 ### Changed
 
 - Files state `primvaria:contract = "1"`: the [contract](https://github.com/drscaon/primvaria/blob/main/docs/contract.md) is no longer a candidate, and its rules are the same. Requires primvaria-contract 1.x.
 - The ground is 25 cm thick instead of 2 cm, its top still at z = 0 (primvaria-contract 1.0.0): an engine without continuous collision moves a body by its speed times the step, and a body that fell 0.8 m passed through 2 cm at 1/120 s.
+
+### Documentation
+
+- README: what a version promises, and how to keep an evaluation comparable.
+
+## [0.12.0b3] - 2026-12-30 (beta)
 
 ### Changed values
 
@@ -34,7 +40,6 @@ First stable version. From here on, the same version, preset, seed and options g
 
 ### Documentation
 
-- README: what a version promises, and how to keep an evaluation comparable.
 - docs/connectors.md and docs/limits.md: the lead-ins, and how far off its line a plug may be.
 - The README names Isaac Lab and PhysX among the engines the files are run in, and links to how to use them in Isaac Lab.
 - docs/usage.md: cables for training a robot, with their speed by number of segments. docs/openusd.md: why the layers hold an armature and starting angles. docs/limits.md: what has been simulated in PhysX and in Newton with MuJoCo Warp, with which settings, and what has not.
