@@ -6,6 +6,8 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.12.0b4] - 2026-12-31 (beta)
+
 ### Fixed
 
 - The Blender add-on works in Blender 4.4 to 5.1, 4.5 LTS included, from the scene Blender opens with. There the operator that adds a constraint gave it to the default cube instead of the joint, and the import stopped with an error; Filaire's own check starts from an empty scene and did not see it. CI now runs the add-on in the default scene, in the newest Blender on every commit and in 4.4 before a release.
