@@ -26,9 +26,11 @@ the cable's bending and torsional stiffness. Every connector comes with the
 receptacle it plugs into (device port, inlet, wall socket, panel connector,
 or the female end of an extension), derived from the plug so that the two
 always mate. The assets are checked in **MuJoCo** (dropped on the ground,
-sagging like a beam, plugged in at the right and wrong angles) and in
-**Blender**, where an add-on sets the rigid bodies and joints up by itself
-when a file is imported. Every file passes OpenUSD's own validators.
+sagging like a beam, plugged in at the right and wrong angles), in
+**Isaac Lab** (a different cable in each environment), in **PhysX**, the
+engine of Isaac Sim (dropped, bent, plugged in, latched), and in **Blender**,
+where an add-on sets the rigid bodies and joints up by itself when a file is
+imported. Every file passes OpenUSD's own validators.
 
 **Connectors that move as the real ones do.** Eight connectors have their
 moving parts as bodies of their own, on `UsdPhysics` joints with springs, in
