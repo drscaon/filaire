@@ -8,7 +8,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ### Changed values
 
-- `variation:layout`: `coil` becomes `slack` for the cables too short to coil that drew it, of 0.5 m (`ethernet`, `can_bus`, `bnc_coax`) and of 15 and 30 cm (`servo_lead`). `battery_lead`, sold up to 30 cm, no longer has the layout (now slack 70 %, straight 30 %).
+- `variation:layout`: `coil` becomes `slack` for the cables too short to coil that drew it: with a length given, those shorter than 0.4 to 0.8 m, depending on the cable; with `--length preset`, those of 0.5 m (`ethernet`, `can_bus`, `bnc_coax`) and of 15 and 30 cm (`servo_lead`). `battery_lead`, sold up to 30 cm, no longer has the layout (now slack 70 %, straight 30 %).
 
 ### Fixed
 
