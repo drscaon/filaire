@@ -34,12 +34,10 @@ A versioned `pre-push` hook refuses direct pushes to `main`. Enable it once per
 clone with `git config core.hooksPath .githooks` (emergency override:
 `ALLOW_MAIN_PUSH=1 git push`).
 
-The README images are made by [`scripts/`](https://github.com/drscaon/filaire/blob/main/scripts/): `make_logo.py` (logo),
-`readme_images.py` (Blender renders through `bpy` of every preset and every
-connector family, connector sheet, GitHub social preview
-`docs/images/social_preview.png`, to upload in the repository's Settings >
-General > Social preview), `drop_gif.py` (the MuJoCo drop animation), `coil_gif.py` (the coiled cord
-pulled and let go). `coil_model.py` compares the coiled cord's rod with its coil
+The README images are made by [`scripts/`](https://github.com/drscaon/filaire/blob/main/scripts/): `readme_images.py` (Blender renders through `bpy` of every preset and every
+connector family, connector sheet), `drop_gif.py` (the MuJoCo drop animation), `coil_gif.py` (the coiled cord
+pulled and let go). The logo and the social preview (`docs/images/social_preview.png`, to upload in the
+repository's Settings > General > Social preview) are drawn for the five projects of the suite together. `coil_model.py` compares the coiled cord's rod with its coil
 simulated turn by turn ([Physics](physics.md#the-rod-against-the-coil-itself)).
 
 ### Reproducibility references

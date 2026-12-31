@@ -1,6 +1,6 @@
 """Build the README images: hero render of every preset, a labelled sheet of every
 preset and of every connector family (the plug on its cable in front of its
-receptacle), connector faces, and the GitHub social preview.
+receptacle), and connector faces.
 
 The cables are written without physics (`physics=False`): one mesh per cable,
 lighter to import, the same look.
@@ -266,65 +266,12 @@ def sheet(tiles: list[tuple[Path, str]], out: Path, columns: int = 4, font_size:
     img.save(out, quality=88)
 
 
-SOCIAL = [
-    # preset, options: short cables close to the camera, connectors in view
-    ("power_c13", dict(seed=5, ends={"a": "c13_plug", "b": "cee77_plug"})),
-    ("ethernet", dict(seed=2, color="#2a6fbf", ends={"b": "rj45_plug"})),
-    ("usb_c", dict(seed=3, color="#f0f0ee", ends={"b": "usb_c_plug"})),
-    ("audio_jack", dict(seed=4, color="#c0392b", ends={"b": "jack35_plug"})),
-    ("m12_sensor", dict(seed=2, color="#e88a2a", ends={"b": "stripped"})),
-    ("hdmi", dict(seed=7, ends={"b": "hdmi_a_plug"})),
-]
-
-
-def social_render(tmp: Path, out: Path, samples: int, size=(2560, 900)):
-    """Six short cables in two columns, seen from above, for the social preview."""
-    args = []
-    for k, (preset, opts) in enumerate(SOCIAL):
-        scene = generate_scene(preset, count=1, layout="slack", length=0.55, **opts)
-        folder = write_outputs(scene, tmp / "social", physics=False)
-        col, row = divmod(k, 3)  # two columns of three
-        args += [folder / f"filaire_{preset}.usdc", 0.64 * col - 0.02, 0.16 * row + 0.12, 0, 0]
-    cam = (0.62, -0.18, 1.2, 0.62, 0.2, 0.0)
-    blender("hero", out, *size, *cam, 31, *args, samples=samples)
-
-
-def social(hero_png: Path, logo_png: Path, out: Path):
-    from PIL import Image, ImageDraw, ImageFont
-
-    W, H, band_h = 1280, 640, 190
-    img = Image.open(hero_png).convert("RGB")
-    top_h = H - band_h  # the render fills the top, the band holds logo and tagline below it
-    s = max(W / img.width, top_h / img.height)
-    img = img.resize((int(img.width * s), int(img.height * s)), Image.LANCZOS)
-    left, top = (img.width - W) // 2, (img.height - top_h) // 2
-    canvas = Image.new("RGB", (W, H), (255, 255, 255))
-    canvas.paste(img.crop((left, top, left + W, top + top_h)), (0, 0))
-    img = canvas
-    logo = Image.open(logo_png).convert("RGBA")
-    k = 92 / logo.height
-    logo = logo.resize((int(logo.width * k), 92), Image.LANCZOS)
-    img.paste(logo, (56, H - 172), logo)
-    d = ImageDraw.Draw(img)
-    try:
-        font = ImageFont.truetype("DejaVuSans.ttf", 30)
-    except OSError:
-        font = ImageFont.load_default()
-    d.text(
-        (62, H - 66),
-        "Standard cable assets generator for Physical AI · OpenUSD · MuJoCo",
-        fill=(22, 25, 29),
-        font=font,
-    )
-    img.save(out)
-
-
 def main(argv=None):
     ap = argparse.ArgumentParser()
     ap.add_argument("--samples", type=int, default=96)
     ap.add_argument("--tile-samples", type=int, default=48)
     ap.add_argument("--out", default="docs/images")
-    ap.add_argument("--only", default="hero,presets,plugs,connectors,social")
+    ap.add_argument("--only", default="hero,presets,plugs,connectors")
     args = ap.parse_args(argv)
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
@@ -337,9 +284,6 @@ def main(argv=None):
             sheet(preset_tiles(tmp, args.tile_samples), out / "presets.jpg")
         if "plugs" in only:
             sheet(connector_tiles(tmp, args.tile_samples), out / "plugs.jpg", font_size=19)
-        if "social" in only:
-            social_render(tmp, tmp / "social.png", args.samples)
-            social(tmp / "social.png", out / "logo.png", out / "social_preview.png")
     if "connectors" in only:
         render.connectors_sheet(out / "connectors.png")
 
