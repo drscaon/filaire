@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field
+from functools import cache
 
 import numpy as np
 
@@ -47,6 +48,7 @@ UP = np.array([0.0, 0.0, 1.0])
 COPPER = "#c47a3d"
 STRIP_INSULATION = 0.012  # m of insulated core out of the jacket
 STRIP_COPPER = 0.006  # m of bare copper after it
+BEND = 4  # × the width: the smallest radius a coil bends a cable to, unless its preset gives one
 
 
 # ------------------------------------------------------------- cross-section
@@ -488,13 +490,11 @@ def build_cable(
     elif layout == "slack":
         xy = cl.slack(cable_len, step, rng_layout, min_radius)
     elif layout == "coil":
-        end_len = max(
-            (_end_extent(e) for side in ends.values() for e in side.values()),
-            default=0.0,
-        )
-        end_w = max((_end_width(e) for side in ends.values() for e in side.values()), default=0.0)
-        spacing = end_w / 2 + tube_width / 2 + 0.003  # the outer end's connector clears the loop inside
-        xy = cl.coil(cable_len, step, tube_width, max(0.07, 1.3 * end_len, 2 * min_radius), spacing)
+        tight, bend, loose = coil_of(preset_key, end_options)
+        shape = cl.coil_for(cable_len, bend, tight, loose)
+        if shape.loops(cable_len) < 1:
+            raise ValueError(f"{preset_key}: {cable_len:g} m is too short to lie coiled")
+        xy = cl.coil(cable_len, step, shape)
     else:
         raise ValueError(f"unknown layout {layout!r}; choose from {', '.join(cl.LAYOUTS)}")
     xy = cl.fit_length(xy, cable_len)
@@ -607,6 +607,33 @@ def _interp_rows(x: float, xs: np.ndarray, rows: np.ndarray) -> np.ndarray:
 def _end_meshes(end: End) -> list:
     """Every visual mesh of an end, its moving parts' included."""
     return [v[0] for v in end.visuals] + [v[0] for m in end.moving for v in m.visuals]
+
+
+@cache
+def _end_size(variant: str, preset_key: str) -> tuple[float, float]:
+    """(length, width) of one end variant, straight out of the cable, m."""
+    key, role = end_connector(variant)
+    if key:
+        end = connector_end(variant, "#000000")
+    elif role == "stripped":
+        end = stripped_end(PRESETS[preset_key]["profile"], PRESETS[preset_key]["conductors"])
+    else:
+        return 0.0, 0.0
+    return _end_extent(end), _end_width(end)
+
+
+def coil_of(preset_key: str, end_options: dict) -> tuple[cl.Coil, float, float]:
+    """The tightest coil of a preset's cable with any of these ends, its bending radius and the radius
+    of the loops of a long cable (m)."""
+    pr = PRESETS[preset_key]
+    width = section(pr["profile"])["width"]
+    if "coil" in pr:  # a coiled cord: the tube its turns fill
+        width = (pr["coil"]["diameter"] + pr["profile"][1]) * MM
+    bend = max(pr["bend"] * MM if "bend" in pr else BEND * width, cl.MIN_BEND)
+    sizes = {end: [_end_size(v, preset_key) for v in end_options[end]] for end in ("a", "b")}
+    longest = max(length for end in sizes.values() for length, _ in end)
+    loose = max(0.07, 12 * width, 1.3 * longest)
+    return cl.tightest_coil(width, bend, sizes["a"], sizes["b"]), bend, loose
 
 
 def _end_width(end: End) -> float:
