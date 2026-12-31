@@ -6,6 +6,7 @@ import re
 import numpy as np
 import pytest
 from pxr import Usd, UsdGeom, UsdPhysics
+from scipy.spatial.transform import Rotation
 
 from filaire import articulation, generate_scene, newton, physx, write_outputs
 
@@ -13,8 +14,15 @@ ENGINES = {"physx": physx, "newton": newton}
 
 
 @pytest.fixture(scope="module")
+def slack(tmp_path_factory):
+    """A slack cable: its joints are at rest straight, and it lies in a curve."""
+    scene = generate_scene("usb_c", count=1, length=0.6, seed=2, layout="slack")
+    return write_outputs(scene, tmp_path_factory.mktemp("slack"))
+
+
+@pytest.fixture(scope="module")
 def coils(tmp_path_factory):
-    """Coiled cables: the layout furthest from the straight one the joints are at rest in."""
+    """A coiled cable: at rest in its coil."""
     scene = generate_scene("usb_c", count=1, length=0.6, seed=2, layout="coil")
     return write_outputs(scene, tmp_path_factory.mktemp("coils"))
 
@@ -27,28 +35,62 @@ def _poses(stage, joint):
     return out
 
 
-@pytest.mark.parametrize("engine", ENGINES)
-def test_the_starting_angles_rebuild_the_coil(coils, engine):
-    """From the first segment and the angles alone, as an engine does it, every segment lands where
-    the file puts it. Without the angles the cable is straight, tens of centimetres away."""
-    base = Usd.Stage.Open(str(coils / "filaire_usb_c.usdc"))
-    stage = Usd.Stage.Open(str(coils / f"filaire_usb_c_{engine}.usda"))
+def _frame(quat):
+    return Rotation.from_quat([*quat.GetImaginary(), quat.GetReal()]).as_matrix()
+
+
+def _rebuilt(base, stage, engine):
+    """How far (m) the segments land from where the file puts them, at worst, when each is placed from
+    the one before by its joint's frames and starting angles, as an engine does it, and when the
+    angles are left out: the shape the springs are at rest in."""
     joints = articulation.cable_joints(base)
     assert len(joints) > 50
-    p, R = _poses(base, joints[0])[0]
-    straight, worst, far = (p, R), 0.0, 0.0
+    given = rest = _poses(base, joints[0])[0]
+    worst = bent = 0.0
     for joint in joints:
         j = UsdPhysics.Joint(joint)
         l0, l1 = (np.array(a.Get(), float) for a in (j.GetLocalPos0Attr(), j.GetLocalPos1Attr()))
+        f0, f1 = _frame(j.GetLocalRot0Attr().Get()), _frame(j.GetLocalRot1Attr().Get())
         angles = articulation.read_state(stage.GetPrimAtPath(joint.GetPath()))
-        turned = R @ ENGINES[engine].to_rotation(angles).as_matrix()
-        p, R = p + R @ l0 - turned @ l1, turned
-        straight = (straight[0] + straight[1] @ (l0 - l1), straight[1])
+
+        def follow(pose, turn, l0=l0, l1=l1, f0=f0, f1=f1):
+            p, R = pose
+            turned = R @ f0 @ turn @ f1.T
+            return p + R @ l0 - turned @ l1, turned
+
+        given = follow(given, ENGINES[engine].to_rotation(angles).as_matrix())
+        rest = follow(rest, np.eye(3))
         there = _poses(base, joint)[1][0]
-        worst = max(worst, np.linalg.norm(p - there))
-        far = max(far, np.linalg.norm(straight[0] - there))
+        worst = max(worst, np.linalg.norm(given[0] - there))
+        bent = max(bent, np.linalg.norm(rest[0] - there))
+    return worst, bent
+
+
+@pytest.mark.parametrize("engine", ENGINES)
+def test_the_starting_angles_rebuild_the_pose(slack, engine):
+    """From the first segment and the angles alone, every segment lands where the file puts it.
+    Without the angles the cable is straight, centimetres away."""
+    base = Usd.Stage.Open(str(slack / "filaire_usb_c.usdc"))
+    stage = Usd.Stage.Open(str(slack / f"filaire_usb_c_{engine}.usda"))
+    worst, bent = _rebuilt(base, stage, engine)
     assert worst < 1e-5  # m
-    assert far > 0.1
+    assert bent > 0.05
+    assert base.GetPrimAtPath("/World/Cables/usb_c_000").GetAttribute("filaire:restShape").Get() == "straight"
+
+
+@pytest.mark.parametrize("engine", ENGINES)
+def test_a_coiled_cable_is_at_rest_in_its_coil(coils, engine):
+    """The springs hold the coil: with every joint at zero, the cable lies where the file puts it, so
+    it starts still in any engine that reads the joints' frames."""
+    base = Usd.Stage.Open(str(coils / "filaire_usb_c.usdc"))
+    stage = Usd.Stage.Open(str(coils / f"filaire_usb_c_{engine}.usda"))
+    worst, bent = _rebuilt(base, stage, engine)
+    assert worst < 1e-5 and bent < 1e-5  # m
+    angles = [
+        articulation.read_state(stage.GetPrimAtPath(j.GetPath())) for j in articulation.cable_joints(base)
+    ]
+    assert np.abs(angles).max() < 1e-3  # degrees
+    assert base.GetPrimAtPath("/World/Cables/usb_c_000").GetAttribute("filaire:restShape").Get() == "coiled"
 
 
 def test_the_armature_spreads_a_joints_swing_over_many_steps(coils):
@@ -100,9 +142,9 @@ def test_newton_gets_one_armature_and_its_critical_damping(tmp_path, preset):
 
 
 @pytest.mark.parametrize("engine", ENGINES)
-def test_a_layer_whose_cable_would_blow_up_or_straighten_is_refused(coils, tmp_path, engine):
-    text = (coils / f"filaire_usb_c_{engine}.usda").read_text()
-    (tmp_path / "filaire_usb_c.usdc").write_bytes((coils / "filaire_usb_c.usdc").read_bytes())
+def test_a_layer_whose_cable_would_blow_up_or_straighten_is_refused(slack, tmp_path, engine):
+    text = (slack / f"filaire_usb_c_{engine}.usda").read_text()
+    (tmp_path / "filaire_usb_c.usdc").write_bytes((slack / "filaire_usb_c.usdc").read_bytes())
     layer = tmp_path / f"filaire_usb_c_{engine}.usda"
 
     def problems(changed):

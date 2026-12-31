@@ -8,7 +8,7 @@ Physics model (engine-neutral, written to OpenUSD with UsdPhysics):
 - consecutive segments are linked by a joint at their common end point,
   with three rotational springs: twist about x (G·J / L), bending about y
   (E·I_y / L) and about z (E·I_z / L), the discrete form of a Kirchhoff rod;
-  the rest shape is straight;
+  the rest shape is straight, or the coil itself for a cable that lies coiled;
 - the springs have a damping of stiffness × `DAMPING_TIME`;
 - a coiled cord is modelled along its axis (the coil is in the visual
   mesh only): the springs are those of a helical spring seen as a rod
@@ -25,6 +25,7 @@ from dataclasses import dataclass, field
 from functools import cache
 
 import numpy as np
+from scipy.spatial.transform import Rotation
 
 from . import articulated
 from . import centerline as cl
@@ -209,6 +210,23 @@ class Cable:
         L = self.segment_length
         ei, gj = self.coil["lead_stiffness"]
         return {"twist": gj / L, "bend_y": ei / L, "bend_z": ei / L}
+
+    @property
+    def rest_shape(self) -> str:
+        """The shape the springs hold: "coiled" for a coiled cable, which has taken the shape it was
+        stored in, "straight" for the others."""
+        return "coiled" if self.layout == "coil" else "straight"
+
+    def rest_frames(self, i: int) -> tuple[np.ndarray, np.ndarray]:
+        """Joint i's frame in each of its two segments: the springs are at rest where they coincide.
+        Along the segments when the cable is at rest straight; halfway between the two segments as
+        they lie when it is at rest coiled."""
+        if self.rest_shape == "straight":
+            return np.eye(3), np.eye(3)
+        r0, r1 = self.segments[i].rotation, self.segments[i + 1].rotation
+        turn = Rotation.from_matrix(r0.T @ r1).as_rotvec()
+        middle = r0 @ Rotation.from_rotvec(turn / 2).as_matrix()
+        return r0.T @ middle, r1.T @ middle
 
     def axial_range(self) -> tuple[float, float] | None:
         """Travel of a coil joint along the axis, m: a close-coiled cord does not compress (its

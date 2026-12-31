@@ -10,16 +10,25 @@ Part of the [Filaire](../README.md) documentation.
   plane, edgewise, about its stiff axis. A wide one (SATA, ribbon, balance
   lead: more than 10 times stiffer edgewise) is therefore never coiled, and
   its slack curves start with that edgewise bend in their springs.
-- **A layout is a starting pose, not a resting one.** Every joint's spring
-  is at rest with the cable straight: a cable has no memory of how it was
-  stored. A slack or coiled cable therefore starts with its curve held in its
-  springs and moves when simulated. Dropped for 3 s in MuJoCo (seed 3), a
-  coiled USB-C cable unwinds by up to 34 cm, a coiled servo lead by 42 cm, a
+- **A short cable is not coiled.** A loop and a half at the cable's smallest
+  bending radius takes 0.4 m (a servo lead, a USB-C cable) to 0.8 m (a DB25
+  one). A shorter cable is refused the layout, and lies slack where its preset
+  would have drawn it.
+- **A coiled cable keeps its whole coil.** It is at rest as it lies, like a
+  cable that has taken the shape it was stored in. Dropped from 5 cm in PhysX,
+  the 27 kinds that can be coiled, at two or three lengths each, move by 5 mm
+  at most, and a 10 m microphone cable by 7 cm (the largest movement of a
+  segment, the cable's own travel removed). A real cable keeps part of its
+  coil, more or less with its jacket and the time it was stored, and opens a
+  little when it is let go. No measured share was found, so none is modelled.
+- **A slack layout is a starting pose, not a resting one.** The springs of a
+  slack cable are at rest with the cable straight: it starts with its curve
+  held in them and moves when simulated. Dropped for 3 s in MuJoCo (seed 3), a
   slack SATA cable moves by up to 9.5 cm and a slack ribbon by 4.7 cm (the
   largest movement of a segment, the cable's own travel removed). The drop
   check passes them (finite, at rest, not through the ground); it does not
-  check that the layout is kept. Use `--layout straight` for a cable at rest
-  from the first step.
+  check that the layout is kept. A straight or a coiled cable is at rest from
+  the first step.
 - **Not calibrated.** The moduli are estimates; no cable's `E·I` was
   measured. Diameters and weights come from the datasheet of a common cable
   of each kind where one was found, and are estimates for the rest
@@ -90,8 +99,8 @@ Part of the [Filaire](../README.md) documentation.
   free end does not turn as a helix's does (about 1° per turn of coil at three
   times the length, 8° at five). Measured against the coil simulated turn by
   turn: [Physics](physics.md#the-rod-against-the-coil-itself).
-- **Elastic, straight rest shape.** No plastic set (a real cable keeps its
-  coils), no initial tension in coiled cords, no knots.
+- **Elastic.** No plastic set: a cable takes no other shape than the one it is
+  generated at rest in. No initial tension in coiled cords, no knots.
 - **PhysX: its open SDK on CPU, not Isaac Sim.** With their PhysX layer, 1 m
   cables of the thirty presets were dropped on the ground in the open-source
   PhysX SDK 5.13, built from its source and run on CPU by a small program that
@@ -113,7 +122,8 @@ Part of the [Filaire](../README.md) documentation.
   1/240 s: a connector lying on the ground touches it at tens to hundreds of
   points, too many for that solver in single precision.
 - **Rest shape differs in Blender.** See [Blender](physics.md#blender): Bullet's
-  springs rest in the first frame's pose, the generated one.
+  springs rest in the first frame's pose, the generated one, for a slack cable
+  too.
 - **Visual per segment.** Each segment carries its piece of tube, so a
   simulated cable shows small creases at the joints when it bends.
 
@@ -121,7 +131,7 @@ Part of the [Filaire](../README.md) documentation.
 
 1. Calibration against measured bending stiffness (three-point bending or
    cantilever tests) for a few real cables per preset.
-2. Plastic set and pre-coiled rest shapes; tied bundles and hanks.
+2. Plastic set, and a coil kept in part; tied bundles and hanks.
 3. A PhysX test in Isaac Sim, and MJCF export with MuJoCo's cable plugin.
 4. More connectors (Schuko and French sockets with their earth contacts,
    D-sub with its screws, M8) and snap-fit latches.

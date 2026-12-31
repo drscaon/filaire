@@ -249,7 +249,8 @@ The short version; the full list is in [Limits and roadmap](https://github.com/d
   found ([Sources](https://github.com/drscaon/filaire/blob/main/docs/sources.md)). A ruler is enough to
   [check a preset against a real cable](https://github.com/drscaon/filaire/blob/main/docs/physics.md#checking-a-preset-against-a-real-cable).
 - Connectors are simplified outlines: no moving latches, threads or contacts.
-- Cables are elastic with a straight rest shape: no plastic set.
+- Cables are elastic: they come back to the shape they are generated at rest in (straight, or the
+  coil of a coiled cable) and take no other.
 - Checked in MuJoCo, Isaac Lab, the open-source PhysX SDK and Blender; **Isaac Sim itself is not run yet**.
 
 ## Development

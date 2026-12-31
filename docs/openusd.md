@@ -122,9 +122,10 @@ angles. They need two things of it that the file does not say:
   the same cables simulated without it at a step of 0.1 ms, their tip within
   2 cm of the reference on the way down (Newton, steps of 1/120 and 1/240 s).
 - **The angles of the starting pose.** The file places every segment. An engine
-  that starts from the angles, and finds none, starts them at zero: a slack or
-  coiled cable springs out straight, tens of centimetres from where the file
-  puts it.
+  that starts from the angles, and finds none, starts them at zero: a slack
+  cable springs out straight, up to tens of centimetres from where the file
+  puts it. A straight or a coiled cable is at rest in the file's pose, and its
+  angles are zero.
 
 The armature is sized for steps of 1/120 s and shorter. The one that suits
 another step dt is the layer's times (120 dt)².
@@ -194,7 +195,7 @@ are kept as engine-neutral attributes:
 | `filaire:torsionalStiffness` | G·J (N·m²) |
 | `filaire:jointStiffness` | per joint: twist, bend y, bend z (N·m/rad) |
 | `filaire:youngsModulus`, `filaire:shearModulus`, `filaire:linearDensity` | material (Pa, kg/m) |
-| `filaire:segmentLength`, `filaire:segmentCount`, `filaire:restShape` | discretisation; rest shape is straight |
+| `filaire:segmentLength`, `filaire:segmentCount`, `filaire:restShape` | discretisation; the shape the springs hold: `straight`, or `coiled` for a cable that lies coiled |
 | `filaire:dampingTime` | joint damping = stiffness × 0.01 s |
 | `filaire:coil:*`, `filaire:axialStiffness` | coiled cords: coil diameter, pitch, turns, wire length, coiled length, straight leads (m, end A and B); spring k (N/m) |
 | `filaire:length`, `filaire:layout`, `filaire:profile`, `filaire:jacket`, … | what the cable is |

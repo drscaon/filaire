@@ -34,7 +34,7 @@ none. A cable or socket without such a receptacle does not list the aspect.
 |---|---|---|---|
 | `variation:nominal_length_m` | length | one of the preset's `lengths`, with its weights | with `--length preset`; else the length given (1 m) |
 | `variation:length_m` | length | nominal × (1 + `tolerance` × e), e normal, kept within ±2.5 | with `--length preset`; else the length given, exact |
-| `variation:layout` | layout | one of the preset's `layouts`, with its weights |  |
+| `variation:layout` | layout | one of the preset's `layouts`, with its weights | a cable too short for a loop and a half lies slack where it would lie coiled |
 | `variation:end_a` | ends | one of the preset's `ends.a`, with its weights |  |
 | `variation:end_b` | ends | one of the preset's `ends.b`, with its weights |  |
 | `variation:color` | color | one of the preset's `colors`, each as likely |  |
@@ -77,7 +77,7 @@ none. A cable or socket without such a receptacle does not list the aspect.
 | `m8_sensor` | 2.0 50 %, 5.0 50 % | 0.01 | coil 50 %, slack 40 %, straight 10 % | m8a4_plug 60 %, m8a3_plug 40 % | stripped 80 %, cut 20 % | 3 | 50 to 100 | 32.01 to 33 |  |
 | `servo_lead` | 0.15 30 %, 0.3 50 %, 0.5 20 % | 0.02 | slack 60 %, coil 20 %, straight 20 % | servo3_plug 100 % | servo3_inline 50 %, cut 30 %, stripped 20 % | 2 | 30 to 60 | 6 to 7.5 |  |
 | `jumper_wire` | 0.1 30 %, 0.2 50 %, 0.3 20 % | 0.03 | slack 70 %, straight 30 % | pin_m_plug 50 %, pin_f_plug 50 % | pin_m_plug 50 %, pin_f_plug 30 %, pin_m_inline 20 % | 8 | 30 to 80 | 2.4 to 2.9 |  |
-| `battery_lead` | 0.1 30 %, 0.15 30 %, 0.3 40 % | 0.03 | slack 60 %, straight 25 %, coil 15 % | batt35_plug 100 % | stripped 50 %, batt35_inline 50 % | 1 | 10 to 25 | 66 to 80 |  |
+| `battery_lead` | 0.1 30 %, 0.15 30 %, 0.3 40 % | 0.03 | slack 70 %, straight 30 % | batt35_plug 100 % | stripped 50 %, batt35_inline 50 % | 1 | 10 to 25 | 66 to 80 |  |
 | `balance_lead` | 0.08 40 %, 0.1 40 %, 0.15 20 % | 0.03 | slack 60 %, straight 40 % | bal5_plug 100 % | stripped 80 %, cut 20 % | 1 | 10 to 25 | 18 to 23 |  |
 | `bnc_coax` | 0.5 30 %, 1.0 40 %, 2.0 30 % | 0.01 | slack 60 %, coil 30 %, straight 10 % | bnc_plug 100 % | bnc_plug 70 %, bnc_inline 15 %, stripped 15 % | 3 | 150 to 250 | 36 to 40 |  |
 | `coiled_handset` | 0.25 50 %, 0.35 50 % | 0.03 | straight 40 %, slack 60 % | rj9_plug 100 % | rj9_plug 100 % | 4 | 30 to 60 | 9 to 12 | 40 to 80 |

@@ -33,7 +33,12 @@ DECLARED = [
         "with `--length preset`; else the length given (1 m)",
     ),
     ("length_m", "length", ("tolerance",), "with `--length preset`; else the length given, exact"),
-    ("layout", "layout", ("weights", "layouts"), ""),
+    (
+        "layout",
+        "layout",
+        ("weights", "layouts"),
+        "a cable too short for a loop and a half lies slack where it would lie coiled",
+    ),
     ("end_a", "ends", ("weights", "ends.a"), ""),
     ("end_b", "ends", ("weights", "ends.b"), ""),
     ("color", "color", ("pick", "colors"), ""),

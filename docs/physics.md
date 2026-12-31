@@ -13,8 +13,10 @@ Part of the [Filaire](../README.md) documentation.
   `G·J` come from the cross-section (polygon second moments, so a flat
   ribbon is a hundred times softer across its thickness than across its
   width) and an effective modulus drawn per cable; `G = E / (2 (1 + ν))`,
-  ν = 0.45. The rest shape is straight; the authored pose (slack, coiled) is
-  a deformed state.
+  ν = 0.45. The rest shape is straight, and a slack cable is a deformed state
+  of it. A coiled cable is at rest in its coil, as one that has taken the shape
+  it was stored in: the two frames of each joint coincide in the pose the file
+  gives, which is where `UsdPhysics` puts a spring's rest.
 - **Coiled cords** are modelled along their axis, as a helical spring seen
   as a rod (Wahl's close-coiled formulas): bending `2 E I p / (π D (2 + ν))`,
   twist `E I p / (π D)`, and an axial spring `4 G J / (π D³ n)` shared by
@@ -77,8 +79,8 @@ blender -P filaire_physics.py -- output/usb_c/filaire_usb_c.usdc
 ```
 
 Bullet takes a spring's rest position from the first frame, so in Blender a
-cable keeps the shape it was generated in (coiled, slack) as its rest shape,
-where the file and MuJoCo say straight: a coiled cable stays coiled.
+slack cable keeps the shape it was generated in as its rest shape, where the
+file and the other engines say straight.
 
 ## MuJoCo checks
 

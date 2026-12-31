@@ -17,8 +17,8 @@ add-on, extended to Filaire's cable joints):
     spring; fixed joints (a connector on its end segment) -> Fixed constraints; revolute and
     prismatic joints (an FC plug's nut and ferrule) -> Generic Spring constraints with every other
     axis locked, their limits and their drive (the ferrule's spring). Bullet takes a
-    spring's rest position from the first frame, so in Blender a cable keeps the shape it was
-    generated in (coiled, slack) as its rest shape, where MuJoCo and the file say straight;
+    spring's rest position from the first frame, so in Blender a slack cable keeps the shape it was
+    generated in as its rest shape, where the file and the other engines say straight;
   * the rigid body world: small collision margins and enough substeps for light segments.
 
 Install once: Edit > Preferences > Get Extensions > Install from Disk > the .zip from

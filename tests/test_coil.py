@@ -114,3 +114,32 @@ def test_retail_lengths_asked_coiled_are_the_ones_long_enough():
     cables = generate_scene("servo_lead", count=12, length=None, layout="coil").cables
     assert {c.nominal_length for c in cables} == {0.5}
     assert {c.layout for c in cables} == {"coil"}
+
+
+@pytest.mark.parametrize("key", ["battery_lead", "ethernet", "usb_c", "fiber_lc"])
+def test_a_dropped_coil_stays_a_coil(key, tmp_path):
+    """The cable is at rest in its coil: dropped, it lands as it lay. At rest straight, a coiled
+    Ethernet cable sprang open at up to 20 m/s."""
+    mujoco = pytest.importorskip("mujoco")
+    from pxr import Usd
+
+    from filaire import write_outputs
+    from filaire.sim.mujoco_model import cable_model, coarsen
+    from filaire.sim.usd_reader import cable_paths, read_cable
+
+    out = write_outputs(generate_scene(key, count=1, seed=3, length=1.0, layout="coil"), tmp_path)
+    stage = Usd.Stage.Open(str(out / f"filaire_{key}.usdc"))
+    cable = coarsen(read_cable(stage, cable_paths(stage)[0]), 60)
+    model, init = cable_model(cable)
+    data = mujoco.MjData(model)
+    init(data)
+    links = slice(1, 1 + len(cable.segments))
+    start = data.xpos[links].copy()
+    laid = np.array([s.position[:2] for s in cable.segments])
+    assert start[:, :2] == pytest.approx(laid, abs=0.003)  # m: links of two segments, a little longer
+    for _ in range(int(1.0 / model.opt.timestep)):
+        mujoco.mj_step(model, data)
+    moved = data.xpos[links] - start
+    moved -= moved.mean(0)
+    assert np.linalg.norm(moved, axis=1).max() < 0.01  # m
+    assert np.abs(data.cvel[1:, 3:]).max() < 0.05  # m/s

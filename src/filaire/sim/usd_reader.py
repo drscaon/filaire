@@ -116,6 +116,11 @@ class Joint:
     damping: dict
     free_axial: bool
     axial_range: tuple | None = None  # (low, high) m of a free transX, if limited
+    frames: tuple = (np.eye(3), np.eye(3))  # localRot0 and 1: the springs are at rest where they coincide
+
+    @property
+    def bent_at_rest(self) -> bool:
+        return not np.allclose(self.frames[0], self.frames[1], atol=1e-6)
 
 
 @dataclass
@@ -141,7 +146,9 @@ def _joint(prim) -> Joint:
     lim = UsdPhysics.LimitAPI.Get(prim, "transX")
     if "transX" in k and lim and lim.GetLowAttr().HasAuthoredValue():
         rng = (float(lim.GetLowAttr().Get()), float(lim.GetHighAttr().Get()))
-    return Joint(k, c, "transX" in k, rng)
+    j = UsdPhysics.Joint(prim)
+    frames = tuple(quat_to_matrix(q.Get()) for q in (j.GetLocalRot0Attr(), j.GetLocalRot1Attr()))
+    return Joint(k, c, "transX" in k, rng, frames)
 
 
 def read_cable(stage: Usd.Stage, path: str, variants: dict | None = None) -> CableData:
