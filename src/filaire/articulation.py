@@ -11,9 +11,9 @@ link's pose and the angles of every joint. Two things follow, written in the eng
   (sim/mujoco_model.py) at the step of a robot simulation. It is added between two links, not to
   the cable: a cable that moves as a whole does not feel it, and a static shape does not depend
   on it;
-* **the joint angles of the pose the file gives.** The file places every segment, and a joint is
-  at rest straight. An engine that starts from the angles, and finds none, starts every cable
-  straight, whatever its layout.
+* **the joint angles of the pose the file gives.** The file places every segment, and the joints of
+  a slack cable are at rest straight. An engine that starts from the angles, and finds none, starts
+  it straight. A coiled cable is at rest in its coil: its angles are zero.
 """
 
 from __future__ import annotations

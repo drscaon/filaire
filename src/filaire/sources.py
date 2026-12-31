@@ -171,13 +171,38 @@ SOURCES = {
     ),
     "rg58": Source(
         "datasheet",
-        "RG 58 C/U coaxial cable: Lapp 2170000, outer diameter 4.95 ± 0.12 mm, approx. 36 kg/km; "
+        "RG 58 C/U coaxial cable: Lapp 2170000, outer diameter 4.95 ± 0.12 mm, approx. 36 kg/km, bending "
+        "radius at least 25 mm when fixed; "
         "Huber+Suhner "
         "RG_58_C/U, ø 4.95 mm, approx. 37 g/m; RG58 C/U LSF (RS), 4.95 ± 0.2 mm, 40 kg/km",
         (
             "https://static.rapidonline.com/pdf/67-5860_v1.pdf",
             "https://www.mouser.com/datasheet/3/1498/1/H_S_RG_58_CU_EN.PDF",
             "https://nonprod.docs.rs-online.com/024f/0900766b80626139.pdf",
+        ),
+    ),
+    "bend_radius": Source(
+        "standard table",
+        "bending radii of flexible cables, HD 516 S2 (Nexans' extract): 4 × the diameter for a cable moved "
+        "freely, up to 12 mm; 3 × when fixed, 6 × when wound again and again",
+        (
+            "https://nexans.fr/.rest/eservice/dam/v1/file/223982/RADIUS%20CURVES%20%20FOR%20%20FLEXIBLE%20%20"
+            "RUBBER%20CABLES%20%20table%20HD516.pdf",
+        ),
+    ),
+    "sensor_bend": Source(
+        "datasheet",
+        "PUR sensor cable, Ø 4.50 mm: Phoenix Contact 1400909, smallest bending radius 22.5 mm when fixed, "
+        "45 mm when moved",
+        ("https://www.phoenixcontact.com/en-ch/products/sensor-actuator-cable-sac-3p-b-1400909",),
+    ),
+    "fiber_bend": Source(
+        "datasheet",
+        "simplex fibre patch cords: EFB-Elektronik, Ø 3 mm, smallest bending radius 30 mm at rest; "
+        "Rosenberger, Ø 2.0 mm, 30 mm in operation",
+        (
+            "https://www.efb-elektronik.de/en/detail/cf55a322ad6f46afb9b4c624ccccfdf0",
+            "https://datasheet.sic-components.com/Fiber_Optic_Cable_Patch_Cords.pdf",
         ),
     ),
     "friction_table": Source(
@@ -593,6 +618,17 @@ FRICTION = {  # jacket: (source, range the source gives)
 }
 
 
+BENDS = {  # preset: source of its smallest bending radius, when it gives one
+    "m12_sensor": "sensor_bend",
+    "m8_sensor": "sensor_bend",
+    "bnc_coax": "rg58",
+    "fiber_fc": "fiber_bend",
+    "fiber_lc": "fiber_bend",
+    "fiber_sc": "fiber_bend",
+    "fiber_st": "fiber_bend",
+}
+
+
 @dataclass(frozen=True)
 class Value:
     path: str  # where it is in the code: PRESETS.usb_c.linear_density.min
@@ -623,6 +659,8 @@ def _presets() -> list[Value]:
         out.append(Value(f"PRESETS.{key}.tolerance", p["tolerance"], "", "length_tolerance"))
         for length in p["lengths"]:
             out.append(Value(f"PRESETS.{key}.lengths.{length:g}", length, "m", "retail_lengths"))
+        if "bend" in p:
+            out.append(Value(f"PRESETS.{key}.bend", p["bend"], "mm", BENDS[key], p["bend"]))
         if "coil" in p:
             c = p["coil"]
             out.append(Value(f"PRESETS.{key}.coil.diameter", c["diameter"], "mm", "coiled_cord"))
@@ -645,6 +683,7 @@ def _materials() -> list[Value]:
         Value("leadin.SLOPE", leadin.SLOPE, "", "lead_in"),
         Value("cable.STRIP_INSULATION", cable.STRIP_INSULATION * 1e3, "mm", "strip"),
         Value("cable.STRIP_COPPER", cable.STRIP_COPPER * 1e3, "mm", "strip"),
+        Value("cable.BEND", cable.BEND, "× width", "bend_radius", 4, 4),
     ]
     for key, spec in CONNECTORS.items():
         out.append(Value(f"CONNECTORS.{key}.density", spec.density, "kg/m³", "connector_body"))
@@ -731,6 +770,8 @@ NOT_PHYSICAL = {
     "PRESETS.*.lengths weights, layouts, ends, colors": "how often each nominal length, layout, end and "
     "colour is drawn: a choice, declared in docs/variation.md",
     "generator.DEFAULT_LENGTH": "the length generated when none is asked for (1 m): a choice",
+    "centerline.LOOPS, MIN_LOOPS, HAND, MIN_BEND": "how a coil is drawn (three loops when the cable is long "
+    "enough, one and a half at least, the smallest 6 cm across): a choice",
     "cable.DAMPING_TIME": "the joints' damping as a time constant: a simulation setting (docs/physics.md)",
     "physx.CONTACT_OFFSET, REST_OFFSET, POSITION_ITERATIONS, VELOCITY_ITERATIONS, "
     "MAX_DEPENETRATION_VELOCITY": "solver settings of the PhysX layer",

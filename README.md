@@ -1,7 +1,7 @@
 <h1 align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/drscaon/filaire/main/docs/images/logo-dark.svg">
-    <img alt="Filaire" src="https://raw.githubusercontent.com/drscaon/filaire/main/docs/images/logo.svg" width="360">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/drscaon/filaire/main/docs/images/logo-3d-dark.png">
+    <img alt="Filaire" src="https://raw.githubusercontent.com/drscaon/filaire/main/docs/images/logo-3d.png" width="414">
   </picture>
 </h1>
 
@@ -259,7 +259,8 @@ The short version; the full list is in [Limits and roadmap](https://github.com/d
   found ([Sources](https://github.com/drscaon/filaire/blob/main/docs/sources.md)). A ruler is enough to
   [check a preset against a real cable](https://github.com/drscaon/filaire/blob/main/docs/physics.md#checking-a-preset-against-a-real-cable).
 - Connectors are simplified outlines: no moving latches, threads or contacts.
-- Cables are elastic with a straight rest shape: no plastic set.
+- Cables are elastic: they come back to the shape they are generated at rest in (straight, or the
+  coil of a coiled cable) and take no other.
 - Checked in MuJoCo, Isaac Lab, the open-source PhysX SDK and Blender; **Isaac Sim itself is not run yet**.
 
 ## Development
@@ -289,8 +290,8 @@ Conventions and continuous integration: [Development](https://github.com/drscaon
 
 [MIT](https://github.com/drscaon/filaire/blob/main/LICENSE) © 2026 Daniel Régis Sarmento Caon
 
-The logo is drawn from DejaVu Sans Bold outlines (Bitstream Vera license),
-converted to paths, so it displays without the font installed.
+The wordmark is set in Archivo (SIL Open Font License 1.1), outlined into
+paths, so it displays without the font installed.
 
 ---
 

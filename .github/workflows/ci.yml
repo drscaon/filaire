@@ -46,7 +46,7 @@ jobs:
         filaire list
         filaire ends
         filaire generate --preset usb_c --count 2 --out ci-output
-        filaire generate --preset power_c13 --count 2 --length 0.5 --end-a c13_plug --end-b stripped --layout coil --out ci-output
+        filaire generate --preset power_c13 --count 2 --length 1 --end-a c13_plug --end-b stripped --layout coil --out ci-output
         filaire generate --preset dc_barrel --count 2 --no-physics --out ci-output
         filaire blender-addon --out ci-output/filaire_physics.zip
         python -m filaire.validate ci-output/usb_c ci-output/dc_barrel

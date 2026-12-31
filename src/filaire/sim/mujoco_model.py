@@ -3,8 +3,9 @@
 A cable becomes a kinematic tree: the first segment has a free joint, each
 next segment hangs from the previous one by three hinges (x: twist, y and z:
 bending) at their common end point, plus a slide along x for coiled cords.
-The tree is built in the rest pose (straight), so the springs' reference is
-the straight cable; the authored pose is then set through the joint angles.
+The tree is built in the rest shape (straight, or the coil of a coiled cable),
+so the springs' reference is that shape; the authored pose is then set through
+the joint angles.
 The connectors are welded to the end segments, with their convex parts as
 mesh geoms. The drop test leaves the twist hinge out (see DOFS): a chain's
 mass matrix is dense, and the cost of a step grows with the cube of its
@@ -133,6 +134,9 @@ def coarsen(cable, max_links: int):
         jj.free_axial = "transX" in jj.stiffness
         ranges = [j.axial_range for j in grp if j.free_axial and j.axial_range is not None]
         jj.axial_range = (sum(r[0] for r in ranges), sum(r[1] for r in ranges)) if ranges else None
+        jj.frames = (np.eye(3), np.eye(3))
+        if any(j.bent_at_rest for j in grp):  # at rest as the file lays it: so are the links
+            jj.frames = (links[k].rotation.T @ links[k + 1].rotation, np.eye(3))
         joints.append(jj)
     out.joints = joints
     ends = {}
@@ -163,18 +167,18 @@ def add_cable(spec, cable, prefix: str = "", dt: float = DT):
             b = parent.add_body(name=f"{prefix}seg0", pos=list(seg.position), quat=_wxyz(seg.rotation))
             b.add_freejoint(name=f"{prefix}root")
         else:
-            b = parent.add_body(
-                name=f"{prefix}seg{i}", pos=[lengths[i - 1] / 2 + lengths[i] / 2, 0, 0], quat=[1, 0, 0, 0]
-            )
             j = joints[i - 1]
             anchor = [-lengths[i] / 2, 0, 0]
+            rest = j.frames[0] @ j.frames[1].T
+            at = np.array([lengths[i - 1] / 2, 0, 0]) - rest @ anchor
+            b = parent.add_body(name=f"{prefix}seg{i}", pos=list(at), quat=_wxyz(rest))
             for dof, axis in DOFS:
                 k = j.stiffness[dof]
                 a, c = _armature(k, dt)
                 b.add_joint(
                     name=f"{prefix}j{i}_{dof}",
                     type=mujoco.mjtJoint.mjJNT_HINGE,
-                    axis=axis,
+                    axis=list(j.frames[1] @ axis),
                     pos=anchor,
                     stiffness=k,
                     damping=max(j.damping[dof], c),
@@ -246,7 +250,8 @@ def add_cable(spec, cable, prefix: str = "", dt: float = DT):
         data.qpos[root : root + 3] = segs[0].position + np.array([0, 0, lift])
         data.qpos[root + 3 : root + 7] = _wxyz(segs[0].rotation)
         for i in range(1, len(segs)):
-            rel = segs[i - 1].rotation.T @ segs[i].rotation
+            f0, f1 = joints[i - 1].frames
+            rel = (segs[i - 1].rotation @ f0).T @ segs[i].rotation @ f1
             # the hinges turn in body order, rotY then rotZ (then rotX when twist is kept):
             # decompose in that order, so the chain starts in the authored pose
             angles = dict(

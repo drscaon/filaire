@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from collections import Counter
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
@@ -9,9 +10,9 @@ from pathlib import Path
 import numpy as np
 
 from . import articulated
-from .cable import Cable, build_cable
+from .cable import Cable, build_cable, coil_of
 from .catalog import PRESETS, end_connector
-from .centerline import LAYOUTS
+from .centerline import LAYOUTS, MIN_LOOPS
 from .connectors import CONNECTORS, draw_extraction, draw_opening, drawn_mating, toleranced
 from .contract import ENGINES
 from .pack import write_pack
@@ -105,7 +106,13 @@ def make_cable(
 ) -> Cable:
     """One cable. length in m (None: drawn from the preset's retail lengths), modulus in MPa."""
     pr = PRESETS[preset_key]
+    options = {end: end_variants(preset_key, end, _known((ends or {}).get(end))) for end in ("a", "b")}
     lengths = pr["lengths"]
+    if layout is not None and layout not in LAYOUTS:
+        raise ValueError(f"unknown layout {layout!r}; choose from {', '.join(LAYOUTS)}")
+    shortest = shortest_coil(preset_key, options)
+    if layout == "coil":
+        lengths = _coilable(preset_key, lengths, length, shortest)
     if length is not None:
         if length <= 0:
             raise ValueError(f"length must be positive, got {length}")
@@ -122,21 +129,13 @@ def make_cable(
         layout = (
             _weighted(_rng(seed, index, "layout"), pr["layouts"]) if var.layout else next(iter(pr["layouts"]))
         )
-    elif layout not in LAYOUTS:
-        raise ValueError(f"unknown layout {layout!r}; choose from {', '.join(LAYOUTS)}")
-    if layout == "coil" and not coils(pr["profile"]):
-        raise ValueError(
-            f"{preset_key} is a flat cable {pr['profile'][1] * pr['profile'][2]:g} mm wide: coiled flat on "
-            "the ground it would be bent edgewise, about its stiff axis; choose straight or slack"
-        )
+        if layout == "coil" and nominal < shortest:
+            layout = "slack"  # too short to coil: it lies as the others do
 
-    selected, options = {}, {}
+    selected = {}
     rng_ends = _rng(seed, index, "ends")
     for end in ("a", "b"):
         forced = (ends or {}).get(end)
-        if forced is not None:
-            check_end_variant(forced)
-        options[end] = end_variants(preset_key, end, forced)
         drawn = pr["ends"][end]
         pick = _weighted(rng_ends, drawn) if var.ends else next(iter(drawn))  # always drawn: same stream
         selected[end] = forced if forced is not None else pick
@@ -218,6 +217,10 @@ def all_end_variants() -> list[str]:
     return out + ["cut", "stripped"]
 
 
+def _known(variant: str | None) -> str | None:
+    return variant if variant is None else check_end_variant(variant)
+
+
 def check_end_variant(variant: str) -> str:
     if variant not in all_end_variants():
         raise ValueError(f"unknown end {variant!r}; choose from {', '.join(all_end_variants())}")
@@ -247,6 +250,43 @@ def coils(profile: tuple) -> bool:
         return True
     n, pitch, thickness = profile[1:]
     return (n * pitch / thickness) ** 2 <= EDGEWISE_MAX
+
+
+def shortest_coil(preset_key: str, options: dict | None = None) -> float:
+    """The length in m from which a cable of this preset can lie coiled: what a loop and a half
+    (centerline.MIN_LOOPS) takes at its tightest, with room for its ends. Infinite for a wide flat
+    cable, which is never coiled (coils). options: the variants of each end, the preset's by default."""
+    pr = PRESETS[preset_key]
+    if not coils(pr["profile"]):
+        return math.inf
+    options = options or {end: end_variants(preset_key, end) for end in ("a", "b")}
+    needed = coil_of(preset_key, options)[0].length(MIN_LOOPS)
+    if "coil" in pr:  # a coiled cord's straight leads come on top of its length
+        needed -= 2 * pr["coil"]["leads"][0] * 1e-3
+    return needed
+
+
+def _coilable(preset_key: str, lengths: dict, length: float | None, shortest: float) -> dict:
+    """The retail lengths of a preset that can lie coiled; an error when the length asked for, or every
+    retail length, is too short for it."""
+    pr = PRESETS[preset_key]
+    if math.isinf(shortest):
+        raise ValueError(
+            f"{preset_key} is a flat cable {pr['profile'][1] * pr['profile'][2]:g} mm wide: coiled flat on "
+            "the ground it would be bent edgewise, about its stiff axis; choose straight or slack"
+        )
+    if length is not None:
+        long_enough, given = lengths, f"{length:g} m"
+        short = 0 < length < shortest
+    else:
+        long_enough = {x: w for x, w in lengths.items() if x >= shortest}
+        given, short = f"{max(lengths):g} m, its longest in the shops,", not long_enough
+    if short:
+        raise ValueError(
+            f"{preset_key}: {given} is too short to lie coiled, which takes "
+            f"{math.ceil(shortest * 100) / 100:g} m; choose straight or slack, or a longer cable"
+        )
+    return long_enough
 
 
 def _layout_rows(cables: list[Cable], row_width: float = 3.0) -> None:

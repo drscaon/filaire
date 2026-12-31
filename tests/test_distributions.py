@@ -78,6 +78,10 @@ def test_drawn_as_declared(preset, monkeypatch):
             if name == "nominal_length_m":
                 values = values.astype(float)
                 weights = {float(k): w for k, w in weights.items()}
+            if name == "layout" and "coil" in weights:  # slack, where too short to coil
+                shortest, total = generator.shortest_coil(preset), sum(p["lengths"].values())
+                short = weights["coil"] * sum(w for x, w in p["lengths"].items() if x < shortest) / total
+                weights = weights | {"coil": weights["coil"] - short, "slack": weights["slack"] + short}
             chi2(values, weights, what)
         elif kind == "pick":
             items = declared.field(p, args[0])
