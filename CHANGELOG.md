@@ -6,6 +6,16 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed values
+
+- `variation:layout`: `coil` becomes `slack` for the cables too short to coil that drew it, of 0.5 m (`ethernet`, `can_bus`, `bnc_coax`) and of 15 and 30 cm (`servo_lead`). `battery_lead`, sold up to 30 cm, no longer has the layout (now slack 70 %, straight 30 %).
+
+### Fixed
+
+- **A cable asked coiled looks coiled.** The first loop had a radius of at least 12 times the cable's width: a 1 m battery lead made 1.2 loops, 23 cm across, and every cable of 30 or 50 cm came out as a straight line, recorded as `coil`. A coil now has three loops as soon as the cable is long enough, tighter ones on a shorter cable, down to its smallest bending radius: 4 times its width (HD 516), or what its datasheet asks for (RG-58, sensor cables, fibre). The inner plug lies inside the loops and the outer one clear of them. The same battery lead makes 2.5 loops, 14 cm across.
+- A cable too short for a loop and a half (0.4 m for a servo lead, 0.8 m for a DB25 cable) is refused `--layout coil`, with the length it takes, and never draws it.
+- **A coiled cable stays coiled when simulated.** Its springs were at rest with the cable straight, so it sprang open as soon as it was let go: dropped in PhysX, a 1 m Ethernet cable opened by 59 cm. It is now at rest in its coil, like a cable that has taken the shape it was stored in: the same cable moves by 2 mm in PhysX and 3 mm in Newton (Isaac Lab). In the file, the two frames of each joint coincide in the pose it gives, and `filaire:restShape` says `coiled`. Straight and slack cables are at rest straight, as before.
+
 ### Documentation
 
 - New logo, shared by the five projects of Primvaria: a graduated ring that holds what the project makes, in 3D in the README and flat for small sizes (`docs/images/`).

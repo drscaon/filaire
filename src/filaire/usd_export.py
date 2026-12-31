@@ -470,8 +470,9 @@ def _joint(stage, path: str, s0: str, s1: str, L0: float, L1: float, cable: Cabl
     j.CreateBody1Rel().SetTargets([Sdf.Path(s1)])
     j.CreateLocalPos0Attr(Gf.Vec3f(float(L0 / 2), 0, 0))
     j.CreateLocalPos1Attr(Gf.Vec3f(float(-L1 / 2), 0, 0))
-    j.CreateLocalRot0Attr(Gf.Quatf(1, 0, 0, 0))
-    j.CreateLocalRot1Attr(Gf.Quatf(1, 0, 0, 0))
+    rot0, rot1 = cable.rest_frames(i)  # the springs are at rest where the two frames coincide
+    j.CreateLocalRot0Attr(_quat(rot0))
+    j.CreateLocalRot1Attr(_quat(rot1))
     p = j.GetPrim()
     k = cable.joint_stiffness_at(i)
     free_axial = "axial" in k
@@ -519,7 +520,7 @@ def _cable_attrs(prim, c: Cable) -> None:
     _attr(prim, "filaire:segmentCount", _F.Int, len(c.segments))
     _attr(prim, "filaire:jointStiffness", _F.Float3, Gf.Vec3f(k["twist"], k["bend_y"], k["bend_z"]))
     _attr(prim, "filaire:dampingTime", _F.Float, float(DAMPING_TIME))
-    _attr(prim, "filaire:restShape", _F.Token, "straight")
+    _attr(prim, "filaire:restShape", _F.Token, c.rest_shape)
     _attr(prim, "filaire:friction", _F.Float, float(JACKETS[c.jacket]["friction"]))
     if c.coil:
         _attr(prim, "filaire:axialStiffness", _F.Float, float(c.axial_stiffness))

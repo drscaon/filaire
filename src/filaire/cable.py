@@ -8,7 +8,7 @@ Physics model (engine-neutral, written to OpenUSD with UsdPhysics):
 - consecutive segments are linked by a joint at their common end point,
   with three rotational springs: twist about x (G·J / L), bending about y
   (E·I_y / L) and about z (E·I_z / L), the discrete form of a Kirchhoff rod;
-  the rest shape is straight;
+  the rest shape is straight, or the coil itself for a cable that lies coiled;
 - the springs have a damping of stiffness × `DAMPING_TIME`;
 - a coiled cord is modelled along its axis (the coil is in the visual
   mesh only): the springs are those of a helical spring seen as a rod
@@ -22,8 +22,10 @@ from __future__ import annotations
 
 import math
 from dataclasses import dataclass, field
+from functools import cache
 
 import numpy as np
+from scipy.spatial.transform import Rotation
 
 from . import articulated
 from . import centerline as cl
@@ -47,6 +49,7 @@ UP = np.array([0.0, 0.0, 1.0])
 COPPER = "#c47a3d"
 STRIP_INSULATION = 0.012  # m of insulated core out of the jacket
 STRIP_COPPER = 0.006  # m of bare copper after it
+BEND = 4  # × the width: the smallest radius a coil bends a cable to, unless its preset gives one
 
 
 # ------------------------------------------------------------- cross-section
@@ -207,6 +210,23 @@ class Cable:
         L = self.segment_length
         ei, gj = self.coil["lead_stiffness"]
         return {"twist": gj / L, "bend_y": ei / L, "bend_z": ei / L}
+
+    @property
+    def rest_shape(self) -> str:
+        """The shape the springs hold: "coiled" for a coiled cable, which has taken the shape it was
+        stored in, "straight" for the others."""
+        return "coiled" if self.layout == "coil" else "straight"
+
+    def rest_frames(self, i: int) -> tuple[np.ndarray, np.ndarray]:
+        """Joint i's frame in each of its two segments: the springs are at rest where they coincide.
+        Along the segments when the cable is at rest straight; halfway between the two segments as
+        they lie when it is at rest coiled."""
+        if self.rest_shape == "straight":
+            return np.eye(3), np.eye(3)
+        r0, r1 = self.segments[i].rotation, self.segments[i + 1].rotation
+        turn = Rotation.from_matrix(r0.T @ r1).as_rotvec()
+        middle = r0 @ Rotation.from_rotvec(turn / 2).as_matrix()
+        return r0.T @ middle, r1.T @ middle
 
     def axial_range(self) -> tuple[float, float] | None:
         """Travel of a coil joint along the axis, m: a close-coiled cord does not compress (its
@@ -488,13 +508,11 @@ def build_cable(
     elif layout == "slack":
         xy = cl.slack(cable_len, step, rng_layout, min_radius)
     elif layout == "coil":
-        end_len = max(
-            (_end_extent(e) for side in ends.values() for e in side.values()),
-            default=0.0,
-        )
-        end_w = max((_end_width(e) for side in ends.values() for e in side.values()), default=0.0)
-        spacing = end_w / 2 + tube_width / 2 + 0.003  # the outer end's connector clears the loop inside
-        xy = cl.coil(cable_len, step, tube_width, max(0.07, 1.3 * end_len, 2 * min_radius), spacing)
+        tight, bend, loose = coil_of(preset_key, end_options)
+        shape = cl.coil_for(cable_len, bend, tight, loose)
+        if shape.loops(cable_len) < 1:
+            raise ValueError(f"{preset_key}: {cable_len:g} m is too short to lie coiled")
+        xy = cl.coil(cable_len, step, shape)
     else:
         raise ValueError(f"unknown layout {layout!r}; choose from {', '.join(cl.LAYOUTS)}")
     xy = cl.fit_length(xy, cable_len)
@@ -607,6 +625,33 @@ def _interp_rows(x: float, xs: np.ndarray, rows: np.ndarray) -> np.ndarray:
 def _end_meshes(end: End) -> list:
     """Every visual mesh of an end, its moving parts' included."""
     return [v[0] for v in end.visuals] + [v[0] for m in end.moving for v in m.visuals]
+
+
+@cache
+def _end_size(variant: str, preset_key: str) -> tuple[float, float]:
+    """(length, width) of one end variant, straight out of the cable, m."""
+    key, role = end_connector(variant)
+    if key:
+        end = connector_end(variant, "#000000")
+    elif role == "stripped":
+        end = stripped_end(PRESETS[preset_key]["profile"], PRESETS[preset_key]["conductors"])
+    else:
+        return 0.0, 0.0
+    return _end_extent(end), _end_width(end)
+
+
+def coil_of(preset_key: str, end_options: dict) -> tuple[cl.Coil, float, float]:
+    """The tightest coil of a preset's cable with any of these ends, its bending radius and the radius
+    of the loops of a long cable (m)."""
+    pr = PRESETS[preset_key]
+    width = section(pr["profile"])["width"]
+    if "coil" in pr:  # a coiled cord: the tube its turns fill
+        width = (pr["coil"]["diameter"] + pr["profile"][1]) * MM
+    bend = max(pr["bend"] * MM if "bend" in pr else BEND * width, cl.MIN_BEND)
+    sizes = {end: [_end_size(v, preset_key) for v in end_options[end]] for end in ("a", "b")}
+    longest = max(length for end in sizes.values() for length, _ in end)
+    loose = max(0.07, 12 * width, 1.3 * longest)
+    return cl.tightest_coil(width, bend, sizes["a"], sizes["b"]), bend, loose
 
 
 def _end_width(end: End) -> float:

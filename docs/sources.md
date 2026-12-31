@@ -134,6 +134,7 @@ Part of the [Filaire](../README.md) documentation.
 | `PRESETS.m12_sensor.tolerance` | 0.01 |  |  | [length_tolerance](#length_tolerance) |
 | `PRESETS.m12_sensor.lengths.2` | 2 | m |  | [retail_lengths](#retail_lengths) |
 | `PRESETS.m12_sensor.lengths.5` | 5 | m |  | [retail_lengths](#retail_lengths) |
+| `PRESETS.m12_sensor.bend` | 22.5 | mm | 22.5 to | [sensor_bend](#sensor_bend) |
 | `PRESETS.ribbon_idc.profile.pitch` | 1.27 | mm |  | [3m_3365](#3m_3365) |
 | `PRESETS.ribbon_idc.profile.thickness` | 0.89 | mm | 0.89 to 0.89 | [3m_3365](#3m_3365) |
 | `PRESETS.ribbon_idc.linear_density.min` | 17 | g/m | 17 to 22 | [hookup_wire](#hookup_wire) |
@@ -207,6 +208,7 @@ Part of the [Filaire](../README.md) documentation.
 | `PRESETS.m8_sensor.tolerance` | 0.01 |  |  | [length_tolerance](#length_tolerance) |
 | `PRESETS.m8_sensor.lengths.2` | 2 | m |  | [retail_lengths](#retail_lengths) |
 | `PRESETS.m8_sensor.lengths.5` | 5 | m |  | [retail_lengths](#retail_lengths) |
+| `PRESETS.m8_sensor.bend` | 22.5 | mm | 22.5 to | [sensor_bend](#sensor_bend) |
 | `PRESETS.servo_lead.profile.pitch` | 1.05 | mm |  | [hookup_wire](#hookup_wire) |
 | `PRESETS.servo_lead.profile.thickness` | 1.05 | mm |  | [hookup_wire](#hookup_wire) |
 | `PRESETS.servo_lead.linear_density.min` | 6 | g/m |  | [hookup_wire](#hookup_wire) |
@@ -254,6 +256,7 @@ Part of the [Filaire](../README.md) documentation.
 | `PRESETS.bnc_coax.lengths.0.5` | 0.5 | m |  | [retail_lengths](#retail_lengths) |
 | `PRESETS.bnc_coax.lengths.1` | 1 | m |  | [retail_lengths](#retail_lengths) |
 | `PRESETS.bnc_coax.lengths.2` | 2 | m |  | [retail_lengths](#retail_lengths) |
+| `PRESETS.bnc_coax.bend` | 25 | mm | 25 to | [rg58](#rg58) |
 | `PRESETS.coiled_handset.profile.d` | 2.8 | mm |  | [thin_cord](#thin_cord) |
 | `PRESETS.coiled_handset.linear_density.min` | 9 | g/m |  | [thin_cord](#thin_cord) |
 | `PRESETS.coiled_handset.linear_density.max` | 12 | g/m |  | [thin_cord](#thin_cord) |
@@ -275,6 +278,7 @@ Part of the [Filaire](../README.md) documentation.
 | `PRESETS.fiber_fc.lengths.1` | 1 | m |  | [retail_lengths](#retail_lengths) |
 | `PRESETS.fiber_fc.lengths.2` | 2 | m |  | [retail_lengths](#retail_lengths) |
 | `PRESETS.fiber_fc.lengths.3` | 3 | m |  | [retail_lengths](#retail_lengths) |
+| `PRESETS.fiber_fc.bend` | 30 | mm | 30 to | [fiber_bend](#fiber_bend) |
 | `PRESETS.fiber_lc.profile.d` | 2 | mm | 1.85 to 2.15 | [fiber_simplex_2mm](#fiber_simplex_2mm) |
 | `PRESETS.fiber_lc.linear_density.min` | 3.6 | g/m | 3.6 to 4.4 | [fiber_simplex_2mm](#fiber_simplex_2mm) |
 | `PRESETS.fiber_lc.linear_density.max` | 4.4 | g/m | 3.6 to 4.4 | [fiber_simplex_2mm](#fiber_simplex_2mm) |
@@ -284,6 +288,7 @@ Part of the [Filaire](../README.md) documentation.
 | `PRESETS.fiber_lc.lengths.1` | 1 | m |  | [retail_lengths](#retail_lengths) |
 | `PRESETS.fiber_lc.lengths.2` | 2 | m |  | [retail_lengths](#retail_lengths) |
 | `PRESETS.fiber_lc.lengths.3` | 3 | m |  | [retail_lengths](#retail_lengths) |
+| `PRESETS.fiber_lc.bend` | 30 | mm | 30 to | [fiber_bend](#fiber_bend) |
 | `PRESETS.fiber_sc.profile.d` | 3 | mm | 2.8 to 3.2 | [fiber_simplex](#fiber_simplex) |
 | `PRESETS.fiber_sc.linear_density.min` | 9 | g/m | 9 to 10 | [fiber_simplex](#fiber_simplex) |
 | `PRESETS.fiber_sc.linear_density.max` | 10 | g/m | 9 to 10 | [fiber_simplex](#fiber_simplex) |
@@ -293,6 +298,7 @@ Part of the [Filaire](../README.md) documentation.
 | `PRESETS.fiber_sc.lengths.1` | 1 | m |  | [retail_lengths](#retail_lengths) |
 | `PRESETS.fiber_sc.lengths.2` | 2 | m |  | [retail_lengths](#retail_lengths) |
 | `PRESETS.fiber_sc.lengths.3` | 3 | m |  | [retail_lengths](#retail_lengths) |
+| `PRESETS.fiber_sc.bend` | 30 | mm | 30 to | [fiber_bend](#fiber_bend) |
 | `PRESETS.fiber_st.profile.d` | 3 | mm | 2.8 to 3.2 | [fiber_simplex](#fiber_simplex) |
 | `PRESETS.fiber_st.linear_density.min` | 9 | g/m | 9 to 10 | [fiber_simplex](#fiber_simplex) |
 | `PRESETS.fiber_st.linear_density.max` | 10 | g/m | 9 to 10 | [fiber_simplex](#fiber_simplex) |
@@ -302,6 +308,7 @@ Part of the [Filaire](../README.md) documentation.
 | `PRESETS.fiber_st.lengths.1` | 1 | m |  | [retail_lengths](#retail_lengths) |
 | `PRESETS.fiber_st.lengths.2` | 2 | m |  | [retail_lengths](#retail_lengths) |
 | `PRESETS.fiber_st.lengths.3` | 3 | m |  | [retail_lengths](#retail_lengths) |
+| `PRESETS.fiber_st.bend` | 30 | mm | 30 to | [fiber_bend](#fiber_bend) |
 | `POISSON` | 0.45 |  |  | [poisson](#poisson) |
 | `JACKETS.pvc.friction` | 0.6 |  | 0.6 to 0.7 | [friction_table](#friction_table) |
 | `JACKETS.pvc.restitution` | 0.1 |  |  | [restitution](#restitution) |
@@ -319,6 +326,7 @@ Part of the [Filaire](../README.md) documentation.
 | `leadin.SLOPE` | 2 |  |  | [lead_in](#lead_in) |
 | `cable.STRIP_INSULATION` | 12 | mm |  | [strip](#strip) |
 | `cable.STRIP_COPPER` | 6 | mm |  | [strip](#strip) |
+| `cable.BEND` | 4 | × width | 4 to 4 | [bend_radius](#bend_radius) |
 | `CONNECTORS.usb_c.density` | 1400 | kg/m³ |  | [connector_body](#connector_body) |
 | `CONNECTORS.usb_c.clearance` | 0.05 | mm |  | [connector_body](#connector_body) |
 | `CONNECTORS.usb_c.clearance_width` | 0.045 | mm | 0.035 to 0.075 | [usb_c_receptacle](#usb_c_receptacle) |
@@ -515,7 +523,10 @@ Part of the [Filaire](../README.md) documentation.
 - <a id="murr_m8"></a>**murr_m8** (datasheet): Murrelektronik M8 sensor cables, PUR 4 × 0.25 mm²: outer diameter 4.5 mm ± 5 %, cable weight 32.01 and 33 g/m (cable types 2 and 3). <https://docs.rs-online.com/164e/A700000016091853.pdf>, <https://docs.rs-online.com/9bb7/A700000016091289.pdf>, <https://docs.rs-online.com/45f7/A700000011068082.pdf>
 - <a id="can_cable"></a>**can_cable** (datasheet): CAN bus cables 2 × 2 × 0.25 mm², PUR: Helukabel 801982, Ø 8.4 ± 0.3 mm, approx. 80 kg/km; Klaus Faber 101632, Ø 8.4 mm, 68 kg/km. <https://assets-cdn.helukabel.com/suppliers/Helukabel/documents/db/HELUKABEL_M801982_EN_GB.pdf>, <https://www.icsgroup.ru/faber/files/dbl_bus_can_pur.pdf>
 - <a id="silicone_wire"></a>**silicone_wire** (datasheet): Lapp ÖLFLEX HEAT 180 SiF A, single silicone wire: 14 AWG Ø 3.5 mm, approx. 22 lbs/mft (32.7 kg/km); 12 AWG Ø 4.1 mm, approx. 33 lbs/mft (49.1 kg/km). A battery lead is two of them, of 14 or 12 AWG. <https://advantageelectricsupplystoragepublic.s3-us-west-1.amazonaws.com/PartAttachment/2093214/Datasheet.pdf>
-- <a id="rg58"></a>**rg58** (datasheet): RG 58 C/U coaxial cable: Lapp 2170000, outer diameter 4.95 ± 0.12 mm, approx. 36 kg/km; Huber+Suhner RG_58_C/U, ø 4.95 mm, approx. 37 g/m; RG58 C/U LSF (RS), 4.95 ± 0.2 mm, 40 kg/km. <https://static.rapidonline.com/pdf/67-5860_v1.pdf>, <https://www.mouser.com/datasheet/3/1498/1/H_S_RG_58_CU_EN.PDF>, <https://nonprod.docs.rs-online.com/024f/0900766b80626139.pdf>
+- <a id="rg58"></a>**rg58** (datasheet): RG 58 C/U coaxial cable: Lapp 2170000, outer diameter 4.95 ± 0.12 mm, approx. 36 kg/km, bending radius at least 25 mm when fixed; Huber+Suhner RG_58_C/U, ø 4.95 mm, approx. 37 g/m; RG58 C/U LSF (RS), 4.95 ± 0.2 mm, 40 kg/km. <https://static.rapidonline.com/pdf/67-5860_v1.pdf>, <https://www.mouser.com/datasheet/3/1498/1/H_S_RG_58_CU_EN.PDF>, <https://nonprod.docs.rs-online.com/024f/0900766b80626139.pdf>
+- <a id="bend_radius"></a>**bend_radius** (standard table): bending radii of flexible cables, HD 516 S2 (Nexans' extract): 4 × the diameter for a cable moved freely, up to 12 mm; 3 × when fixed, 6 × when wound again and again. <https://nexans.fr/.rest/eservice/dam/v1/file/223982/RADIUS%20CURVES%20%20FOR%20%20FLEXIBLE%20%20RUBBER%20CABLES%20%20table%20HD516.pdf>
+- <a id="sensor_bend"></a>**sensor_bend** (datasheet): PUR sensor cable, Ø 4.50 mm: Phoenix Contact 1400909, smallest bending radius 22.5 mm when fixed, 45 mm when moved. <https://www.phoenixcontact.com/en-ch/products/sensor-actuator-cable-sac-3p-b-1400909>
+- <a id="fiber_bend"></a>**fiber_bend** (datasheet): simplex fibre patch cords: EFB-Elektronik, Ø 3 mm, smallest bending radius 30 mm at rest; Rosenberger, Ø 2.0 mm, 30 mm in operation. <https://www.efb-elektronik.de/en/detail/cf55a322ad6f46afb9b4c624ccccfdf0>, <https://datasheet.sic-components.com/Fiber_Optic_Cable_Patch_Cords.pdf>
 - <a id="friction_table"></a>**friction_table** (handbook): University of Florida, design lab: static friction on dry concrete and dry wood, soft rubber 0.85 and 0.95, soft plastic 0.6 and 0.7, hard plastic 0.3 and 0.4 (after Engineering ToolBox). <https://web.mae.ufl.edu/designlab/Class%20Projects/Background%20Information/Friction%20coefficients.htm>
 - <a id="thin_cord"></a>**thin_cord** (estimate): diameter and weight of the thin cords no datasheet was found for (DC barrel, USB micro-B and A-to-C, 3.5 mm audio, coiled handset). Estimate: the weight is that of the cross-section: its copper (8.96 g/cm³, the cores and shield of the cable's kind) plus the rest in PVC or TPE (1.0 to 1.4 g/cm³); a DC cord lies under H03VVH2-F 2 × 0.5 mm² (3.0 × 4.9 mm, 28 kg/km); a USB 2.0 cable's diameter is that of USB-C cables of 3.5 to 4 mm.
 - <a id="cable_weights"></a>**cable_weights** (estimate): weight of USB-C and HDMI cables, whose datasheets give the diameter only. Estimate: the weight of whole cables with their plugs bounds it from above: StarTech USB2CC4MBKE, a 4 m USB-C cable of 143 g (≤ 36 g/m), StarTech HDMM3MHS, a 3 m 28 AWG HDMI cable of 227 g (≤ 76 g/m); the lower end is the copper and PVC of the cross-section. <https://manuals.plus/m/dbbe6d8b0576cc227de6880275c7590ad513fa6616d5b2a5825dc9dfaac89c4e>, <https://www.farnell.com/datasheets/4813596.pdf>
@@ -565,6 +576,7 @@ Part of the [Filaire](../README.md) documentation.
 
 - `PRESETS.*.lengths weights, layouts, ends, colors`: how often each nominal length, layout, end and colour is drawn: a choice, declared in docs/variation.md.
 - `generator.DEFAULT_LENGTH`: the length generated when none is asked for (1 m): a choice.
+- `centerline.LOOPS, MIN_LOOPS, HAND, MIN_BEND`: how a coil is drawn (three loops when the cable is long enough, one and a half at least, the smallest 6 cm across): a choice.
 - `cable.DAMPING_TIME`: the joints' damping as a time constant: a simulation setting (docs/physics.md).
 - `physx.CONTACT_OFFSET, REST_OFFSET, POSITION_ITERATIONS, VELOCITY_ITERATIONS, MAX_DEPENETRATION_VELOCITY`: solver settings of the PhysX layer.
 - `articulation.STEP, PERIOD`: the armature the engine layers give each joint, sized as the MuJoCo model's (sim/mujoco_model.py) for a physics step of 1/120 s: an engine setting.

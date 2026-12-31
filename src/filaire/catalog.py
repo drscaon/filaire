@@ -23,6 +23,8 @@ Each preset describes *distributions*, not a single cable:
   selected.
 - stripes (optional, flat and figure-8 cables): for a jacket colour, the colour of each
   wire across the width (a servo lead drawn "brown" has brown, red and orange wires);
+- bend (optional): the smallest bending radius at rest in mm, for a cable whose
+  datasheet asks for more than most (cable.BEND): how tight it can be coiled;
 - coil (coiled cords): mean coil diameter in mm, coiled lengths in m, pitch
   as a multiple of the wire size (close-wound ≈ 1).
 
@@ -225,6 +227,7 @@ PRESETS = {
         "category": "Industrial",
         "label": "Sensor cable, M12 A-coded female, open end",
         "profile": ("round", 4.5),
+        "bend": 22.5,
         "conductors": ["#7b4a2a", "#f2f2f2", "#2a5fa8", "#1c1c1c"],
         "jacket": "pur",
         "colors": ["#3a3f45", "#e88a2a", "#8a8d91"],
@@ -345,6 +348,7 @@ PRESETS = {
         "category": "Industrial",
         "label": "Sensor cable, M8 A-coded female (3 or 4 pins), open end",
         "profile": ("round", 4.5),
+        "bend": 22.5,
         "conductors": ["#7b4a2a", "#1c1c1c", "#2a5fa8", "#f2f2f2"],
         "jacket": "pur",
         "colors": ["#1c1c1c", "#8a8d91", "#e88a2a"],
@@ -406,7 +410,7 @@ PRESETS = {
         "tolerance": 0.03,
         "youngs_modulus": (10.0, 25.0),
         "linear_density": (66.0, 80.0),
-        "layouts": {"slack": 0.6, "straight": 0.25, "coil": 0.15},
+        "layouts": {"slack": 0.7, "straight": 0.3},  # too short to coil
         # a pack's lead (female plug) soldered to the cells, or an extension with the male plug
         "ends": {
             "a": {"batt35_plug": 1.0},
@@ -433,6 +437,7 @@ PRESETS = {
         "category": "Lab",
         "label": "Coaxial lead 50 Ω (RG-58), BNC",
         "profile": ("round", 4.95),
+        "bend": 25.0,
         "conductors": ["#c47a3d"],
         "jacket": "pvc",
         "colors": ["#1c1c1c", "#2a5fa8", "#c0392b"],
@@ -469,6 +474,7 @@ PRESETS = {
         "category": "Fibre optics",
         "label": "Fibre patch cord, simplex Ø3 mm, FC/PC",
         "profile": ("round", 3.0),
+        "bend": 30.0,
         "conductors": ["#f2f0ea"],  # the 900 µm tight buffer
         "jacket": "lszh",
         "colors": ["#e8c62c", "#e07b2a", "#3fb8c9"],  # single-mode yellow, OM1/OM2 orange, OM3 aqua
@@ -483,6 +489,7 @@ PRESETS = {
         "category": "Fibre optics",
         "label": "Fibre patch cord, simplex Ø2 mm, LC/PC",
         "profile": ("round", 2.0),
+        "bend": 30.0,
         "conductors": ["#f2f0ea"],  # the 900 µm tight buffer
         "jacket": "lszh",
         "colors": ["#e8c62c", "#e07b2a", "#3fb8c9"],
@@ -497,6 +504,7 @@ PRESETS = {
         "category": "Fibre optics",
         "label": "Fibre patch cord, simplex Ø3 mm, SC/PC",
         "profile": ("round", 3.0),
+        "bend": 30.0,
         "conductors": ["#f2f0ea"],  # the 900 µm tight buffer
         "jacket": "lszh",
         "colors": ["#e8c62c", "#e07b2a", "#3fb8c9"],
@@ -511,6 +519,7 @@ PRESETS = {
         "category": "Fibre optics",
         "label": "Fibre patch cord, simplex Ø3 mm, ST/PC",
         "profile": ("round", 3.0),
+        "bend": 30.0,
         "conductors": ["#f2f0ea"],  # the 900 µm tight buffer
         "jacket": "lszh",
         "colors": ["#e8c62c", "#e07b2a", "#3fb8c9"],
