@@ -10,6 +10,10 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 First stable version. From here on, the same version, preset, seed and options give the same drawn and measured values, and a release that changes them for an existing preset and seed raises the major version ([what 1.0 promises](https://github.com/drscaon/primvaria/blob/main/docs/stability.md)). Apart from the contract version they state and a thicker ground, the files are those of 0.12.0b3.
 
+### Added
+
+- `generate --simready`: each exported asset carries its PhysX settings (solver iterations, contact offsets, the joints' armature and starting angles) in the variant set `PhysX` that SimReady defines, `Disabled` by default as the profile asks (primvaria-contract 1.0.0). Without them a cable flew apart in PhysX within a tenth of a second; with `PhysX` set to `Enabled` it rests.
+
 ### Changed
 
 - Files state `primvaria:contract = "1"`: the [contract](https://github.com/drscaon/primvaria/blob/main/docs/contract.md) is no longer a candidate, and its rules are the same. Requires primvaria-contract 1.x.
@@ -17,6 +21,7 @@ First stable version. From here on, the same version, preset, seed and options g
 
 ### Fixed
 
+- `generate --simready` writes hulls in millimetres under a scale of 0.001, the same shapes: in metres PhysX drops up to 0.7 mm of a hull. A second run in the same folder no longer fails on the files of the first (primvaria-contract 1.0.0).
 - The Blender add-on works in Blender 4.4 to 5.1, 4.5 LTS included, from the scene Blender opens with. There the operator that adds a constraint gave it to the default cube instead of the joint, and the import stopped with an error; Filaire's own check starts from an empty scene and did not see it. CI now runs the add-on in the default scene, in the newest Blender on every commit and in 4.4 before a release.
 - The add-on imports a pack in seconds: six 1 m cables took more than ten minutes, now 6 s. Bodies, collision shapes and joints are the same.
 - A folder that does not exist is named, with the command that writes it, where `preview`, `sim-test` and `blender-test` showed an error of Python or OpenUSD.
