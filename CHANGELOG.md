@@ -19,21 +19,30 @@ First stable version. From here on, the same version, preset, seed and options g
 - Files state `primvaria:contract = "1"`: the [contract](https://github.com/drscaon/primvaria/blob/main/docs/contract.md) is no longer a candidate, and its rules are the same. Requires primvaria-contract 1.x.
 - The ground is 25 cm thick instead of 2 cm, its top still at z = 0 (primvaria-contract 1.0.0): an engine without continuous collision moves a body by its speed times the step, and a body that fell 0.8 m passed through 2 cm at 1/120 s.
 
+### Fixed
+
+- `generate --simready` writes hulls in millimetres under a scale of 0.001, the same shapes: in metres PhysX drops up to 0.7 mm of a hull. A second run in the same folder no longer fails on the files of the first (primvaria-contract 1.0.0).
+
+### Documentation
+
+- README: what a version promises, and how to keep an evaluation comparable.
+
+## [0.12.0b5] - 2027-01-01 (beta)
+
 ### Changed values
 
 - `variation:layout`: `coil` becomes `slack` for the cables too short to coil that drew it: with a length given, those shorter than 0.4 to 0.8 m, depending on the cable; with `--length preset`, those of 0.5 m (`ethernet`, `can_bus`, `bnc_coax`) and of 15 and 30 cm (`servo_lead`). `battery_lead`, sold up to 30 cm, no longer has the layout (now slack 70 %, straight 30 %).
 
 ### Fixed
 
-- `generate --simready` writes hulls in millimetres under a scale of 0.001, the same shapes: in metres PhysX drops up to 0.7 mm of a hull. A second run in the same folder no longer fails on the files of the first (primvaria-contract 1.0.0).
 - **A cable asked coiled looks coiled.** The first loop had a radius of at least 12 times the cable's width: a 1 m battery lead made 1.2 loops, 23 cm across, and every cable of 30 or 50 cm came out as a straight line, recorded as `coil`. A coil now has three loops as soon as the cable is long enough, tighter ones on a shorter cable, down to its smallest bending radius: 4 times its width (HD 516), or what its datasheet asks for (RG-58, sensor cables, fibre). The inner plug lies inside the loops and the outer one clear of them. The same battery lead makes 2.5 loops, 14 cm across.
 - A cable too short for a loop and a half (0.4 m for a servo lead, 0.8 m for a DB25 cable) is refused `--layout coil`, with the length it takes, and never draws it.
 - **A coiled cable stays coiled when simulated.** Its springs were at rest with the cable straight, so it sprang open as soon as it was let go: dropped in PhysX, a 1 m Ethernet cable opened by 59 cm. It is now at rest in its coil, like a cable that has taken the shape it was stored in: the same cable moves by 2 mm in PhysX and 3 mm in Newton (Isaac Lab). In the file, the two frames of each joint coincide in the pose it gives, and `filaire:restShape` says `coiled`. Straight and slack cables are at rest straight, as before.
 
 ### Documentation
 
-- README: what a version promises, and how to keep an evaluation comparable.
 - New logo, shared by the five projects of Primvaria: a graduated ring that holds what the project makes, in 3D in the README and flat for small sizes (`docs/images/`).
+- README: the opening paragraph names Isaac Lab and PhysX, where every preset is run too, beside MuJoCo and Blender.
 
 ## [0.12.0b4] - 2026-12-31 (beta)
 
