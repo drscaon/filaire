@@ -25,6 +25,7 @@ First stable version. From here on, the same version, preset, seed and options g
 
 ### Documentation
 
+- README: the licence covers the code, and what you generate is yours, for any use.
 - README: what a version promises, and how to keep an evaluation comparable.
 
 ## [0.12.0b5] - 2027-01-01 (beta)

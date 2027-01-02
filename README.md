@@ -292,6 +292,8 @@ Conventions and continuous integration: [Development](https://github.com/drscaon
 
 [MIT](https://github.com/drscaon/filaire/blob/main/LICENSE) © 2026 Daniel Régis Sarmento Caon
 
+The licence covers the code. What you generate with it is yours, for any use.
+
 The wordmark is set in Archivo (SIL Open Font License 1.1), outlined into
 paths, so it displays without the font installed.
 
