@@ -8,7 +8,7 @@ and the project uses [Semantic Versioning](https://semver.org/).
 
 ## [1.0.0] - 2027-01-08
 
-First stable version. From here on, the same version, preset, seed and options give the same drawn and measured values, and a release that changes them for an existing preset and seed raises the major version ([what 1.0 promises](https://github.com/drscaon/primvaria/blob/main/docs/stability.md)). Apart from the contract version they state and a thicker ground, the files are those of 0.12.0b3.
+First stable version. From here on, the same version, preset, seed and options give the same drawn and measured values, and a release that changes them for an existing preset and seed raises the major version ([what 1.0 promises](https://github.com/drscaon/primvaria/blob/main/docs/stability.md)). Apart from the contract version they state and a thicker ground, the files are those of 0.12.0b5.
 
 ### Added
 
